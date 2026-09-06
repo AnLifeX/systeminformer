@@ -1,10 +1,10 @@
 {
-  "upstream_sha": "b5c72ff40f4e39aba169c3f7168347a635ec35ce",
+  "upstream_sha": "d291af7dbb44c93a3a47e435956a4f8fa64f3fa6",
   "upstream_version_tag": "v4.0.26241.138",
   "released_upstream_tag": "v4.0.26241.138",
   "released_upstream_sha": "99a0d28e091878967a804ac9ea2fe22f2c1fdadb",
   "released_zh_cn_commit": "d647e3e41ea018c0678782aee79a588c1b63036e",
-  "checked_master_sha": "b5c72ff40f4e39aba169c3f7168347a635ec35ce",
+  "checked_master_sha": "d291af7dbb44c93a3a47e435956a4f8fa64f3fa6",
   "checked_upstream_tag": "v4.0.26241.138",
   "checked_upstream_sha": "99a0d28e091878967a804ac9ea2fe22f2c1fdadb"
 }
