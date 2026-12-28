@@ -381,6 +381,7 @@ typedef struct _PH_MAPPED_IMAGE_EXPORTS
     PULONG AddressTable;
     PULONG NamePointerTable;
     PUSHORT OrdinalTable;
+    PULONG NameIndexByOrdinal; // Call PhDeleteMappedImageExports after a successful initialization.
 } PH_MAPPED_IMAGE_EXPORTS, *PPH_MAPPED_IMAGE_EXPORTS;
 
 typedef struct _PH_MAPPED_IMAGE_EXPORT_ENTRY
@@ -405,6 +406,13 @@ PhGetMappedImageExportsEx(
     _Out_ PPH_MAPPED_IMAGE_EXPORTS Exports,
     _In_ PPH_MAPPED_IMAGE MappedImage,
     _In_ ULONG Flags
+    );
+
+PHLIBAPI
+VOID
+NTAPI
+PhDeleteMappedImageExports(
+    _Inout_ PPH_MAPPED_IMAGE_EXPORTS Exports
     );
 
 PHLIBAPI
@@ -782,6 +790,10 @@ typedef struct _PH_MAPPED_IMAGE_DEBUG
 #define IMAGE_DEBUG_TYPE_PERFMAP 21
 #endif
 
+#ifndef IMAGE_DEBUG_TYPE_REPRO
+#define IMAGE_DEBUG_TYPE_REPRO 16
+#endif
+
 typedef struct _IMAGE_DEBUG_TYPE_PERFMAPV1
 {
     ULONG Magic; // 0x4D523252
@@ -840,6 +852,12 @@ PhGetMappedImageDebugEntryByType(
     _Out_opt_ ULONG* DataLength,
     _Out_opt_ PVOID* DataBuffer
     );
+
+typedef struct _IMAGE_DEBUG_REPRO_ENTRY
+{
+    ULONG Length;
+    BYTE Buffer[1];
+} IMAGE_DEBUG_REPRO_ENTRY, *PIMAGE_DEBUG_REPRO_ENTRY;
 
 // maplib
 
@@ -1389,6 +1407,20 @@ PhGetMappedImageAuthenticodeHash(
     _Out_ PPH_STRING* AuthenticodeHash
     );
 
+// Append zero bytes to the hash stream after the file regions to align the file
+// size to 8 bytes when either security directory field is zero (Windows PE SIP).
+#define PH_GET_IMAGE_AUTHENTICODE_PADDED 0x00000001
+
+PHLIBAPI
+NTSTATUS
+NTAPI
+PhGetMappedImageAuthenticodeHashEx(
+    _In_ PPH_MAPPED_IMAGE MappedImage,
+    _In_ PH_HASH_ALGORITHM Algorithm,
+    _In_ ULONG Flags,
+    _Out_ PPH_STRING* AuthenticodeHash
+    );
+
 PHLIBAPI
 NTSTATUS
 NTAPI
@@ -1482,6 +1514,72 @@ NTAPI
 PhGetMappedImageCHPE(
     _In_ PPH_MAPPED_IMAGE MappedImage,
     _Out_ PPH_MAPPED_IMAGE_CHPE Chpe
+    );
+
+typedef struct _PH_IMAGE_HOT_PATCH_RECORD
+{
+    ULONG BaseIndex;
+    ULONG Chunk; // IMAGE_HOT_PATCH_CHUNK_* bits of the chunk that holds the record.
+    ULONG NumberOfValues;
+    PULONG Values; // points into the mapped view
+} PH_IMAGE_HOT_PATCH_RECORD, *PPH_IMAGE_HOT_PATCH_RECORD;
+
+typedef struct _PH_MAPPED_IMAGE_HOT_PATCH
+{
+    PPH_MAPPED_IMAGE MappedImage;
+    PIMAGE_HOT_PATCH_INFO Info; // points into the mapped view
+    ULONG InfoSize; // Bytes of Info valid for its version.
+
+    ULONG NumberOfBases;
+    PIMAGE_HOT_PATCH_BASE* Bases; // heap-allocated, entries point into the mapped view
+
+    ULONG NumberOfRecords;
+    PPH_IMAGE_HOT_PATCH_RECORD Records; // heap-allocated
+} PH_MAPPED_IMAGE_HOT_PATCH, *PPH_MAPPED_IMAGE_HOT_PATCH;
+
+PHLIBAPI
+NTSTATUS
+NTAPI
+PhGetMappedImageHotPatch(
+    _In_ PPH_MAPPED_IMAGE MappedImage,
+    _Out_ PPH_MAPPED_IMAGE_HOT_PATCH HotPatch
+    );
+
+PHLIBAPI
+VOID
+NTAPI
+PhFreeMappedImageHotPatch(
+    _In_ PPH_MAPPED_IMAGE_HOT_PATCH HotPatch
+    );
+
+typedef struct _PH_IMAGE_HOTSWAP_ENDPOINT
+{
+    PIMAGE_HOTSWAP_ENDPOINT_INFO_ENTRY_COMMON Entry; // points into the mapped view
+    PCSTR Name; // points into the mapped view, null-terminated
+} PH_IMAGE_HOTSWAP_ENDPOINT, *PPH_IMAGE_HOTSWAP_ENDPOINT;
+
+typedef struct _PH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS
+{
+    PPH_MAPPED_IMAGE MappedImage;
+    PIMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_V2 Header; // points into the mapped view
+
+    ULONG NumberOfEntries;
+    PPH_IMAGE_HOTSWAP_ENDPOINT Entries; // heap-allocated
+} PH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS, *PPH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS;
+
+PHLIBAPI
+NTSTATUS
+NTAPI
+PhGetMappedImageHotSwapEndpoints(
+    _In_ PPH_MAPPED_IMAGE MappedImage,
+    _Out_ PPH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS Endpoints
+    );
+
+PHLIBAPI
+VOID
+NTAPI
+PhFreeMappedImageHotSwapEndpoints(
+    _In_ PPH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS Endpoints
     );
 
 // ELF binary support

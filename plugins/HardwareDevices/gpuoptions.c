@@ -172,7 +172,7 @@ VOID AddGraphicsDeviceToListView(
     )
 {
     DV_GPU_ID deviceId;
-    INT lvItemIndex;
+    LONG lvItemIndex;
     BOOLEAN found = FALSE;
     PDV_GPU_ID newId = NULL;
 
@@ -225,7 +225,7 @@ VOID FreeListViewGraphicsDeviceEntries(
     _In_ PDV_GPU_OPTIONS_CONTEXT Context
     )
 {
-    INT index = INT_ERROR;
+    LONG index = INT_ERROR;
 
     while ((index = PhFindListViewItemByFlags(
         Context->ListViewHandle,
@@ -271,86 +271,10 @@ PPH_STRING GraphicsDeviceQueryInterfaceName(
     _In_ PWSTR DeviceInterface
     )
 {
-    ULONG deviceInterfacePropertyCount = 0;
-    ULONG devicePropertyCount = 0;
-    const DEVPROPERTY* deviceInterfaceProperties = NULL;
-    const DEVPROPERTY* deviceProperties = NULL;
-    const DEVPROPERTY* instanceIdProperty;
-    const DEVPROPERTY* nameProperty;
-    PPH_STRING normalizedDeviceInterface;
-    DEVPROPCOMPKEY requestedInterfaceProperties[] =
-    {
-        { DEVPKEY_Device_InstanceId, DEVPROP_STORE_SYSTEM, NULL },
-    };
-    DEVPROPCOMPKEY requestedDeviceProperties[] =
-    {
-        { DEVPKEY_NAME, DEVPROP_STORE_SYSTEM, NULL },
-    };
+    PPH_STRING deviceName;
 
-    normalizedDeviceInterface = PhCreateString(DeviceInterface);
-
-    if (normalizedDeviceInterface->Length >= 2 * sizeof(WCHAR) && normalizedDeviceInterface->Buffer[1] == L'?')
-        normalizedDeviceInterface->Buffer[1] = OBJ_NAME_PATH_SEPARATOR;
-
-    if (HR_SUCCESS(PhDevGetObjectProperties(
-        DevObjectTypeDeviceInterface,
-        PhGetString(normalizedDeviceInterface),
-        DevQueryFlagNone,
-        RTL_NUMBER_OF(requestedInterfaceProperties),
-        requestedInterfaceProperties,
-        &deviceInterfacePropertyCount,
-        &deviceInterfaceProperties
-        )))
-    {
-        instanceIdProperty = PhDevFindProperty(
-            &DEVPKEY_Device_InstanceId,
-            DEVPROP_STORE_SYSTEM,
-            deviceInterfacePropertyCount,
-            deviceInterfaceProperties
-            );
-
-        if (instanceIdProperty && instanceIdProperty->Type == DEVPROP_TYPE_STRING && instanceIdProperty->Buffer && instanceIdProperty->BufferSize >= sizeof(UNICODE_NULL))
-        {
-            if (HR_SUCCESS(PhDevGetObjectProperties(
-                DevObjectTypeDevice,
-                instanceIdProperty->Buffer,
-                DevQueryFlagLocalize,
-                RTL_NUMBER_OF(requestedDeviceProperties),
-                requestedDeviceProperties,
-                &devicePropertyCount,
-                &deviceProperties
-                )))
-            {
-                nameProperty = PhDevFindProperty(
-                    &DEVPKEY_NAME,
-                    DEVPROP_STORE_SYSTEM,
-                    devicePropertyCount,
-                    deviceProperties
-                    );
-
-                if (nameProperty && nameProperty->Type == DEVPROP_TYPE_STRING && nameProperty->Buffer && nameProperty->BufferSize >= sizeof(UNICODE_NULL))
-                {
-                    SIZE_T nameLength = nameProperty->BufferSize;
-                    PPH_STRING result;
-
-                    if (((PWSTR)nameProperty->Buffer)[(nameProperty->BufferSize / sizeof(WCHAR)) - 1] == UNICODE_NULL)
-                        nameLength -= sizeof(UNICODE_NULL);
-
-                    result = PhCreateStringEx((PWSTR)nameProperty->Buffer, nameLength);
-                    PhDevFreeObjectProperties(devicePropertyCount, deviceProperties);
-                    PhDevFreeObjectProperties(deviceInterfacePropertyCount, deviceInterfaceProperties);
-                    PhDereferenceObject(normalizedDeviceInterface);
-                    return result;
-                }
-
-                PhDevFreeObjectProperties(devicePropertyCount, deviceProperties);
-            }
-        }
-
-        PhDevFreeObjectProperties(deviceInterfacePropertyCount, deviceInterfaceProperties);
-    }
-
-    PhDereferenceObject(normalizedDeviceInterface);
+    if (deviceName = GraphicsQueryAdapterName(DeviceInterface))
+        return deviceName;
 
     return PhCreateString(L"Unknown device");
 }
@@ -440,7 +364,7 @@ VOID FindGraphicsDevices(
                     adapterHandle,
                     KMTQAITYPE_PHYSICALADAPTERDEVICEIDS,
                     &deviceIds,
-                    sizeof(deviceIds)
+                    sizeof(D3DKMT_QUERY_DEVICE_IDS)
                     );
 
                 if (NT_SUCCESS(status))
@@ -488,7 +412,7 @@ VOID FindGraphicsDevices(
                     string.Length = propertyList[0].BufferSize ? propertyList[0].BufferSize - sizeof(UNICODE_NULL) : 0;
                     entry->DeviceName = PhLoadIndirectString(&string);
 
-                    if (PhIsNullOrEmptyString(locationString) && propertyCount >= 2 && propertyList[2].BufferSize)
+                    if (PhIsNullOrEmptyString(locationString) && propertyCount >= 3 && propertyList[2].BufferSize >= sizeof(ULONG))
                     {
                         SIZE_T returnLength;
                         PH_FORMAT format[2];
@@ -507,7 +431,7 @@ VOID FindGraphicsDevices(
                         }
                     }
 
-                    if (propertyCount >= 3 && propertyList[3].BufferSize >= sizeof(LUID))
+                    if (propertyCount >= 4 && propertyList[3].BufferSize >= sizeof(LUID))
                     {
                         entry->AdapterLuid = *(PLUID)propertyList[3].Buffer;
                     }
@@ -604,7 +528,7 @@ VOID FindGraphicsDevices(
     PhAcquireQueuedLockShared(&GraphicsDevicesListLock);
     for (ULONG i = 0; i < GraphicsDevicesList->Count; i++)
     {
-        INT index = INT_ERROR;
+        LONG index = INT_ERROR;
         BOOLEAN found = FALSE;
         PDV_GPU_ENTRY entry = PhReferenceObjectUnsafe(GraphicsDevicesList->Items[i]);
 
@@ -819,7 +743,7 @@ VOID LoadGraphicsDeviceImages(
     if (PhExtractIconEx(
         &deviceIconPath->sr,
         FALSE,
-        (INT)index,
+        (LONG)index,
         PhGetSystemMetrics(SM_CXICON, dpiValue),
         PhGetSystemMetrics(SM_CYICON, dpiValue),
         0,
@@ -879,6 +803,8 @@ INT_PTR CALLBACK GraphicsDeviceOptionsDlgProc(
             PhSetListViewStyle(context->ListViewHandle, FALSE, TRUE);
             ListView_SetExtendedListViewStyleEx(context->ListViewHandle, LVS_EX_CHECKBOXES, LVS_EX_CHECKBOXES);
             PhSetControlTheme(context->ListViewHandle, L"explorer");
+            context->WindowFont = PhCreateTreeWindowFont(PhGetWindowDpi(WindowHandle));
+            SetWindowFont(context->ListViewHandle, context->WindowFont, FALSE);
             PhAddListViewColumn(context->ListViewHandle, 0, 0, 0, LVCFMT_LEFT, 350, L"Graphics Devices");
             PhSetExtendedListView(context->ListViewHandle);
             LoadGraphicsDeviceImages(context);
@@ -896,7 +822,10 @@ INT_PTR CALLBACK GraphicsDeviceOptionsDlgProc(
             ExtendedListView_SetRedraw(context->ListViewHandle, TRUE);
 
             if (ListView_GetItemCount(context->ListViewHandle) == 0)
+            {
                 PhSetWindowStyle(context->ListViewHandle, WS_BORDER, WS_BORDER);
+                PhSetWindowFrameChanged(context->ListViewHandle);
+            }
 
             context->OptionsChanged = FALSE;
         }
@@ -909,12 +838,20 @@ INT_PTR CALLBACK GraphicsDeviceOptionsDlgProc(
                 GraphicsDevicesSaveList();
 
             FreeListViewGraphicsDeviceEntries(context);
-        }
-        break;
-    case WM_NCDESTROY:
-        {
+
+            if (context->WindowFont)
+                DeleteFont(context->WindowFont);
+
             PhRemoveDialogContext(WindowHandle);
             PhFree(context);
+        }
+        break;
+    case WM_DPICHANGED:
+        {
+            HFONT windowFont;
+
+            if (windowFont = PhCreateTreeWindowFont(LOWORD(wParam)))
+                PhSwapReferenceFont(&context->WindowFont, context->ListViewHandle, windowFont, TRUE);
         }
         break;
     case WM_SIZE:
@@ -942,6 +879,8 @@ INT_PTR CALLBACK GraphicsDeviceOptionsDlgProc(
                         PhSetWindowStyle(context->ListViewHandle, WS_BORDER, WS_BORDER);
                     else
                         PhSetWindowStyle(context->ListViewHandle, WS_BORDER, 0);
+
+                    PhSetWindowFrameChanged(context->ListViewHandle);
 
                     //ExtendedListView_SetColumnWidth(context->ListViewHandle, 0, ELVSCW_AUTOSIZE_REMAININGSPACE);
                 }

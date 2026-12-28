@@ -273,7 +273,7 @@ BOOLEAN NTAPI PvpStringSearchCallback(
 
     PhReleaseQueuedLockExclusive(&Context->SearchResultsLock);
 
-    return !!Context->StopSearch;
+    return !!ReadBooleanAcquire(&Context->StopSearch);
 }
 
 static int __cdecl PvpStringsRegionSkipCompare(
@@ -489,6 +489,7 @@ BOOLEAN PvpStringsTreeFilterCallback(
 {
     PPV_STRINGS_CONTEXT context = Context;
     PPV_STRINGS_NODE node = (PPV_STRINGS_NODE)Node;
+    BOOLEAN matched;
 
     assert(Context);
 
@@ -523,7 +524,9 @@ BOOLEAN PvpStringsTreeFilterCallback(
     if (!context->SearchMatchHandle)
         return TRUE;
 
-    return PvSearchControlMatch(context->SearchMatchHandle, &node->String->sr);
+    matched = PvSearchControlMatch(context->SearchMatchHandle, &node->String->sr);
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, matched);
 }
 
 _Function_class_(PH_SEARCHCONTROL_CALLBACK)
@@ -548,6 +551,7 @@ VOID NTAPI PvpStringsSearchControlCallback(
     _In_ const void *_elem2 \
     ) \
 { \
+    PPV_STRINGS_CONTEXT context = ((PPV_STRINGS_CONTEXT)_context); \
     PPV_STRINGS_NODE node1 = *(PPV_STRINGS_NODE *)_elem1; \
     PPV_STRINGS_NODE node2 = *(PPV_STRINGS_NODE *)_elem2; \
     int sortResult = 0;
@@ -556,7 +560,7 @@ VOID NTAPI PvpStringsSearchControlCallback(
     if (sortResult == 0) \
         sortResult = uintcmp(node1->Index, node2->Index); \
     \
-    return PhModifySort(sortResult, ((PPV_STRINGS_CONTEXT)_context)->TreeNewSortOrder); \
+    return PhModifySort(sortResult, context->TreeNewSortOrder); \
 }
 
 LONG PvpStringsTreeNewPostSortFunction(
@@ -604,7 +608,7 @@ END_SORT_FUNCTION
 
 BEGIN_SORT_FUNCTION(String)
 {
-    sortResult = PhCompareString(node1->String, node2->String, FALSE);
+    sortResult = PhCompareStringWithNullSortOrder(node1->String, node2->String, context->TreeNewSortOrder, FALSE);
 }
 END_SORT_FUNCTION
 
@@ -732,7 +736,7 @@ BOOLEAN NTAPI PvpStringsTreeNewCallback(
             {
             case 'C':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -780,14 +784,14 @@ VOID PvpDeleteStringsTree(
     _In_ PPV_STRINGS_CONTEXT Context
     )
 {
-    Context->StopSearch = TRUE;
+    WriteBooleanRelease(&Context->StopSearch, TRUE);
     if (Context->SearchThreadHandle)
     {
         NtWaitForSingleObject(Context->SearchThreadHandle, FALSE, NULL);
         NtClose(Context->SearchThreadHandle);
         Context->SearchThreadHandle = NULL;
     }
-    Context->StopSearch = FALSE;
+    WriteBooleanRelease(&Context->StopSearch, FALSE);
 
     PvpAddPendingStringsNodes(Context);
 
@@ -875,6 +879,7 @@ VOID PvpInitializeStringsTree(
 
     TreeNew_SetRedraw(TreeNewHandle, TRUE);
     TreeNew_SetSort(TreeNewHandle, PV_STRINGS_TREE_COLUMN_ITEM_INDEX, AscendingSortOrder);
+    TreeNew_SetRowHeight(TreeNewHandle, PvpGetTreeNewRowHeight(TreeNewHandle));
 
     PhCmInitializeManager(&Context->Cm, TreeNewHandle, PV_STRINGS_TREE_COLUMN_ITEM_MAXIMUM, PvpStringsTreeNewPostSortFunction);
 
@@ -1158,7 +1163,7 @@ INT_PTR CALLBACK PvStringsDlgProc(
                     PPH_EMENU_ITEM skipStringsWithSymbols;
                     PPH_EMENU_ITEM refresh;
 
-                    GetWindowRect(GetDlgItem(hwndDlg, IDC_SETTINGS), &rect);
+                    PhGetWindowRect(GetDlgItem(hwndDlg, IDC_SETTINGS), &rect);
 
                     ansi = PhCreateEMenuItem(0, 1, L"ANSI", NULL, NULL);
                     utf8 = PhCreateEMenuItem(0, 2, L"UTF-8", NULL, NULL);
@@ -1296,7 +1301,7 @@ INT_PTR CALLBACK PvStringsDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;

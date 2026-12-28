@@ -75,14 +75,26 @@ VOID PhpRefreshProcessMemoryList(
 {
     PPH_MEMORY_CONTEXT memoryContext = PropPageContext->Context;
 
+    // The worker owns MemoryItemList, LastRunStatus and MemoryItemListValid until it posts
+    // WM_PH_INVOKE. Never delete or restart while one is in flight.
+    if (memoryContext->RefreshInProgress)
+        return;
+
     if (memoryContext->MemoryItemListValid)
     {
         PhDeleteMemoryItemList(&memoryContext->MemoryItemList);
         memoryContext->MemoryItemListValid = FALSE;
     }
 
+    memoryContext->RefreshInProgress = TRUE;
+
     PhReferenceObject(memoryContext);
-    PhCreateThread2(PhpRefreshProcessMemoryThread, memoryContext);
+
+    if (!NT_SUCCESS(PhCreateThread2(PhpRefreshProcessMemoryThread, memoryContext)))
+    {
+        memoryContext->RefreshInProgress = FALSE;
+        PhDereferenceObject(memoryContext);
+    }
 }
 
 VOID PhpInitializeMemoryMenu(
@@ -199,8 +211,7 @@ VOID PhShowMemoryContextMenu(
     PhFree(memoryNodes);
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN PhpMemoryTreeFilterCallback(
+static BOOLEAN PhpMemoryTreeSearchMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_opt_ PVOID Context
     )
@@ -210,24 +221,6 @@ BOOLEAN PhpMemoryTreeFilterCallback(
     PPH_MEMORY_ITEM memoryItem = memoryNode->MemoryItem;
     PCPH_STRINGREF string;
     PPH_STRING useText;
-
-    if (memoryContext->ListContext.HideFreeRegions && FlagOn(memoryItem->State, MEM_FREE))
-        return FALSE;
-    if (memoryContext->ListContext.HideGuardRegions && FlagOn(memoryItem->Protect, PAGE_GUARD))
-        return FALSE;
-
-    if (
-        memoryContext->ListContext.HideReservedRegions &&
-        (FlagOn(memoryItem->Type, MEM_PRIVATE) || FlagOn(memoryItem->Type, MEM_MAPPED) || FlagOn(memoryItem->Type, MEM_IMAGE)) &&
-        FlagOn(memoryItem->State, MEM_RESERVE) &&
-        memoryItem->AllocationBaseItem // Ignore root nodes
-        )
-    {
-        return FALSE;
-    }
-
-    if (!memoryContext->SearchMatchHandle)
-        return TRUE;
 
     if (PhSearchControlMatchPointer(memoryContext->SearchMatchHandle, memoryNode->MemoryItem->AllocationBase))
         return TRUE;
@@ -274,6 +267,37 @@ BOOLEAN PhpMemoryTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN PhpMemoryTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPH_MEMORY_CONTEXT memoryContext = Context;
+    PPH_MEMORY_NODE memoryNode = (PPH_MEMORY_NODE)Node;
+    PPH_MEMORY_ITEM memoryItem = memoryNode->MemoryItem;
+
+    if (memoryContext->ListContext.HideFreeRegions && FlagOn(memoryItem->State, MEM_FREE))
+        return FALSE;
+    if (memoryContext->ListContext.HideGuardRegions && FlagOn(memoryItem->Protect, PAGE_GUARD))
+        return FALSE;
+
+    if (
+        memoryContext->ListContext.HideReservedRegions &&
+        (FlagOn(memoryItem->Type, MEM_PRIVATE) || FlagOn(memoryItem->Type, MEM_MAPPED) || FlagOn(memoryItem->Type, MEM_IMAGE)) &&
+        FlagOn(memoryItem->State, MEM_RESERVE) &&
+        memoryItem->AllocationBaseItem // Ignore root nodes
+        )
+    {
+        return FALSE;
+    }
+
+    if (!memoryContext->SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(memoryContext->SearchMatchHandle, PhpMemoryTreeSearchMatch(Node, Context));
 }
 
 VOID PhpPopulateTableWithProcessMemoryNodes(
@@ -592,10 +616,12 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
             memoryContext->AllocationFilterEntry = PhAddTreeNewFilter(&memoryContext->ListContext.AllocationTreeFilterSupport, PhpMemoryTreeFilterCallback, memoryContext);
             memoryContext->FilterEntry = PhAddTreeNewFilter(&memoryContext->ListContext.TreeFilterSupport, PhpMemoryTreeFilterCallback, memoryContext);
 
-            PhCreateSearchControl(
+            PhCreateSearchControl2(
                 hwndDlg,
                 memoryContext->SearchboxHandle,
                 L"Search Memory (Ctrl+K)",
+                SETTING_SEARCH_MEMORY_REGEX,
+                SETTING_SEARCH_MEMORY_CASE_SENSITIVE,
                 PhpProcessMemorySearchControlCallback,
                 memoryContext
                 );
@@ -651,7 +677,7 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
 
             if (dialogItem = PhBeginPropPageLayout(hwndDlg, propPageContext))
             {
-                PhAddPropPageLayoutItem(hwndDlg, memoryContext->SearchboxHandle, dialogItem, PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
+                PhAddPropPageLayoutItem(hwndDlg, memoryContext->SearchboxHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
                 PhAddPropPageLayoutItem(hwndDlg, memoryContext->ListContext.TreeNewHandle, dialogItem, PH_ANCHOR_ALL);
                 PhEndPropPageLayout(hwndDlg, propPageContext);
             }
@@ -882,6 +908,7 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                     PPH_EMENU_ITEM systemItem;
                     PPH_EMENU_ITEM cfgItem;
                     PPH_EMENU_ITEM typeItem;
+                    PPH_EMENU_ITEM modifiedItem;
                     PPH_EMENU_ITEM zeroPadItem;
                     PPH_EMENU_ITEM selectedItem;
 
@@ -896,12 +923,14 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                         PH_MEMORY_FILTER_MENU_HIGHLIGHT_SYSTEM,
                         PH_MEMORY_FILTER_MENU_HIGHLIGHT_CFG,
                         PH_MEMORY_FILTER_MENU_HIGHLIGHT_EXECUTE,
+                        PH_MEMORY_FILTER_MENU_HIGHLIGHT_MODIFIED,
                         PH_MEMORY_FILTER_MENU_HIDE_GUARD,
                         // Non-standard PH_MEMORY_FLAG options.
                         PH_MEMORY_FILTER_MENU_READ_ADDRESS,
                         PH_MEMORY_FILTER_MENU_HEAPS,
                         PH_MEMORY_FILTER_MENU_MODIFIED,
                         PH_MEMORY_FILTER_MENU_STRINGS,
+                        PH_MEMORY_FILTER_MENU_CFG_BITMAP,
                         PH_MEMORY_FILTER_MENU_SAVE,
                         PH_MEMORY_FILTER_MENU_ZERO_PAD_ADDRESSES
                     } PH_MEMORY_FILTER_MENU_ITEM;
@@ -915,6 +944,7 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                     PhInsertEMenuItem(menu, systemItem = PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_HIGHLIGHT_SYSTEM, L"Highlight system pages", NULL, NULL), ULONG_MAX);
                     PhInsertEMenuItem(menu, cfgItem = PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_HIGHLIGHT_CFG, L"Highlight CFG pages", NULL, NULL), ULONG_MAX);
                     PhInsertEMenuItem(menu, typeItem = PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_HIGHLIGHT_EXECUTE, L"Highlight executable pages", NULL, NULL), ULONG_MAX);
+                    PhInsertEMenuItem(menu, modifiedItem = PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_HIGHLIGHT_MODIFIED, L"Highlight modified/COW pages", NULL, NULL), ULONG_MAX);
                     PhInsertEMenuItem(menu, PhCreateEMenuSeparator(), ULONG_MAX);
                     PhInsertEMenuItem(menu, zeroPadItem = PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_ZERO_PAD_ADDRESSES, L"Zero pad addresses", NULL, NULL), ULONG_MAX);
                     PhInsertEMenuItem(menu, PhCreateEMenuSeparator(), ULONG_MAX);
@@ -922,6 +952,9 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_HEAPS, L"Heaps...", NULL, NULL), ULONG_MAX);
                     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_MODIFIED, L"Modified...", NULL, NULL), ULONG_MAX);
                     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_STRINGS, L"Strings...", NULL, NULL), ULONG_MAX);
+#ifdef _WIN64
+                    PhInsertEMenuItem(menu, PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_CFG_BITMAP, L"CFG bitmap...", NULL, NULL), ULONG_MAX);
+#endif
                     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, PH_MEMORY_FILTER_MENU_SAVE, L"Save...", NULL, NULL), ULONG_MAX);
 
                     if (memoryContext->ListContext.HideFreeRegions)
@@ -938,6 +971,8 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                         cfgItem->Flags |= PH_EMENU_CHECKED;
                     if (memoryContext->ListContext.HighlightExecutePages)
                         typeItem->Flags |= PH_EMENU_CHECKED;
+                    if (memoryContext->ListContext.HighlightModifiedPages)
+                        modifiedItem->Flags |= PH_EMENU_CHECKED;
                     if (memoryContext->ListContext.ZeroPadAddresses)
                         zeroPadItem->Flags |= PH_EMENU_CHECKED;
 
@@ -958,7 +993,8 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                             selectedItem->Id == PH_MEMORY_FILTER_MENU_HIGHLIGHT_PRIVATE ||
                             selectedItem->Id == PH_MEMORY_FILTER_MENU_HIGHLIGHT_SYSTEM ||
                             selectedItem->Id == PH_MEMORY_FILTER_MENU_HIGHLIGHT_CFG ||
-                            selectedItem->Id == PH_MEMORY_FILTER_MENU_HIGHLIGHT_EXECUTE)
+                            selectedItem->Id == PH_MEMORY_FILTER_MENU_HIGHLIGHT_EXECUTE ||
+                            selectedItem->Id == PH_MEMORY_FILTER_MENU_HIGHLIGHT_MODIFIED)
                         {
                             ULONG id = ULONG_MAX;
 
@@ -985,11 +1021,14 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                             case PH_MEMORY_FILTER_MENU_HIGHLIGHT_EXECUTE:
                                 id = PH_MEMORY_FLAGS_EXECUTE_OPTION;
                                 break;
+                            case PH_MEMORY_FILTER_MENU_HIGHLIGHT_MODIFIED:
+                                id = PH_MEMORY_FLAGS_MODIFIED_OPTION;
+                                break;
                             }
 
                             if (id != ULONG_MAX)
                             {
-                                PhSetOptionsMemoryList(&memoryContext->ListContext, selectedItem->Id);
+                                PhSetOptionsMemoryList(&memoryContext->ListContext, id);
                                 PhSaveSettingsMemoryList(&memoryContext->ListContext);
 
                                 PhApplyTreeNewFilters(&memoryContext->ListContext.AllocationTreeFilterSupport);
@@ -1017,6 +1056,10 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
                                 PhShowMemoryStringTreeDialog(hwndDlg, processItem);
                             else
                                 PhShowMemoryStringDialog(hwndDlg, processItem);
+                        }
+                        else if (selectedItem->Id == PH_MEMORY_FILTER_MENU_CFG_BITMAP)
+                        {
+                            PhShowProcessCfgBitmapDialog(hwndDlg, processItem);
                         }
                         else if (selectedItem->Id == PH_MEMORY_FILTER_MENU_SAVE)
                         {
@@ -1098,6 +1141,8 @@ INT_PTR CALLBACK PhpProcessMemoryDlgProc(
         break;
     case WM_PH_INVOKE:
         {
+            memoryContext->RefreshInProgress = FALSE;
+
             if (memoryContext->MemoryItemListValid)
             {
                 TreeNew_SetEmptyText(memoryContext->ListContext.TreeNewHandle, &EmptyMemoryText, 0);

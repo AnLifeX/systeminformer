@@ -210,8 +210,7 @@ VOID PhShowHandleContextMenu(
     PhFree(handles);
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN PhpHandleTreeFilterCallback(
+static BOOLEAN PhpHandleTreeSearchMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_opt_ PVOID Context
     )
@@ -219,31 +218,6 @@ BOOLEAN PhpHandleTreeFilterCallback(
     PPH_HANDLES_CONTEXT handlesContext = Context;
     PPH_HANDLE_NODE handleNode = (PPH_HANDLE_NODE)Node;
     PPH_HANDLE_ITEM handleItem = handleNode->HandleItem;
-
-    if (handlesContext->ListContext.HideProtectedHandles && FlagOn(handleItem->Attributes, OBJ_PROTECT_CLOSE))
-        return FALSE;
-    if (handlesContext->ListContext.HideInheritHandles && FlagOn(handleItem->Attributes, OBJ_INHERIT))
-        return FALSE;
-    if (handlesContext->ListContext.HideUnnamedHandles && handleItem->NameResolved && PhIsNullOrEmptyString(handleItem->BestObjectName))
-        return FALSE;
-
-    if (handlesContext->ListContext.HideEtwHandles)
-    {
-        static PH_INITONCE initOnce = PH_INITONCE_INIT;
-        static ULONG eventTraceTypeIndex = ULONG_MAX;
-
-        if (PhBeginInitOnce(&initOnce))
-        {
-            eventTraceTypeIndex = PhGetObjectTypeNumberZ(L"EtwRegistration");
-            PhEndInitOnce(&initOnce);
-        }
-
-        if (handleItem->TypeIndex == eventTraceTypeIndex)
-            return FALSE;
-    }
-
-    if (!handlesContext->SearchMatchHandle)
-        return TRUE;
 
     // handle properties
 
@@ -312,6 +286,44 @@ BOOLEAN PhpHandleTreeFilterCallback(
     return FALSE;
 }
 
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN PhpHandleTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPH_HANDLES_CONTEXT handlesContext = Context;
+    PPH_HANDLE_NODE handleNode = (PPH_HANDLE_NODE)Node;
+    PPH_HANDLE_ITEM handleItem = handleNode->HandleItem;
+
+    if (handlesContext->ListContext.HideProtectedHandles && FlagOn(handleItem->Attributes, OBJ_PROTECT_CLOSE))
+        return FALSE;
+    if (handlesContext->ListContext.HideInheritHandles && FlagOn(handleItem->Attributes, OBJ_INHERIT))
+        return FALSE;
+    if (handlesContext->ListContext.HideUnnamedHandles && handleItem->NameResolved && PhIsNullOrEmptyString(handleItem->BestObjectName))
+        return FALSE;
+
+    if (handlesContext->ListContext.HideEtwHandles)
+    {
+        static PH_INITONCE initOnce = PH_INITONCE_INIT;
+        static ULONG eventTraceTypeIndex = ULONG_MAX;
+
+        if (PhBeginInitOnce(&initOnce))
+        {
+            eventTraceTypeIndex = PhGetObjectTypeNumberZ(L"EtwRegistration");
+            PhEndInitOnce(&initOnce);
+        }
+
+        if (handleItem->TypeIndex == eventTraceTypeIndex)
+            return FALSE;
+    }
+
+    if (!handlesContext->SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(handlesContext->SearchMatchHandle, PhpHandleTreeSearchMatch(Node, Context));
+}
+
 typedef struct _HANDLE_OPEN_CONTEXT
 {
     HANDLE ProcessId;
@@ -333,23 +345,27 @@ NTSTATUS PhpProcessHandleOpenCallback(
 
     if (KsiLevel() >= KphLevelMax)
     {
-        // Try limited-information first when allowed by KSI.
-        if (NT_SUCCESS(status = PhOpenProcess(
-            &processHandle,
-            PROCESS_QUERY_LIMITED_INFORMATION,
-            context->ProcessId
-            )))
+        PPH_PROCESS_ITEM processItem;
+
+        // Try the process item query handle first when allowed by KSI.
+        if (processItem = PhReferenceProcessItem(context->ProcessId))
         {
-            status = NtDuplicateObject(
-                processHandle,
-                context->HandleItem->Handle,
-                NtCurrentProcess(),
-                Handle,
-                DesiredAccess,
-                0,
-                0
-                );
-            NtClose(processHandle);
+            status = STATUS_INVALID_HANDLE;
+
+            if (processItem->QueryHandle)
+            {
+                status = NtDuplicateObject(
+                    processItem->QueryHandle,
+                    context->HandleItem->Handle,
+                    NtCurrentProcess(),
+                    Handle,
+                    DesiredAccess,
+                    0,
+                    0
+                    );
+            }
+
+            PhDereferenceObject(processItem);
 
             if (NT_SUCCESS(status))
                 return status;
@@ -491,8 +507,8 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
 
             if (PhTreeWindowFont)
             {
-                handlesContext->TreeNewFont = PhCreateTreeWindowFont(PhGetWindowDpi(hwndDlg));
-                SetWindowFont(handlesContext->TreeNewHandle, handlesContext->TreeNewFont, FALSE);
+                handlesContext->TreeNewFont = PhCreateTreeWindowFontObject(PhGetWindowDpi(hwndDlg));
+                SetWindowFont(handlesContext->TreeNewHandle, PhGetFontHandle(handlesContext->TreeNewFont), FALSE);
             }
 
             TreeNew_SetEmptyText(handlesContext->TreeNewHandle, &PhProcessPropPageLoadingText, 0);
@@ -501,10 +517,12 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
             handlesContext->ErrorMessage = NULL;
             handlesContext->FilterEntry = PhAddTreeNewFilter(&handlesContext->ListContext.TreeFilterSupport, PhpHandleTreeFilterCallback, handlesContext);
 
-            PhCreateSearchControl(
+            PhCreateSearchControl2(
                 hwndDlg,
                 handlesContext->SearchWindowHandle,
                 L"Search Handles (Ctrl+K)",
+                SETTING_SEARCH_HANDLES_REGEX,
+                SETTING_SEARCH_HANDLES_CASE_SENSITIVE,
                 PhpProcessHandlessSearchControlCallback,
                 handlesContext
                 );
@@ -570,7 +588,7 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
             PhDeleteProviderEventQueue(&handlesContext->EventQueue);
 
             if (handlesContext->TreeNewFont)
-                DeleteFont(handlesContext->TreeNewFont);
+                PhDereferenceObject(handlesContext->TreeNewFont);
 
             if (PhPluginsEnabled)
             {
@@ -593,7 +611,7 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
 
             if (dialogItem = PhBeginPropPageLayout(hwndDlg, propPageContext))
             {
-                PhAddPropPageLayoutItem(hwndDlg, handlesContext->SearchWindowHandle, dialogItem, PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
+                PhAddPropPageLayoutItem(hwndDlg, handlesContext->SearchWindowHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
                 PhAddPropPageLayoutItem(hwndDlg, handlesContext->TreeNewHandle, dialogItem, PH_ANCHOR_ALL);
                 PhEndPropPageLayout(hwndDlg, propPageContext);
             }
@@ -603,10 +621,10 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
         {
             if (PhTreeWindowFont)
             {
-                HFONT treeNewFont;
+                PPH_FONT treeNewFont;
 
-                if (treeNewFont = PhCreateTreeWindowFont(PhGetWindowDpi(hwndDlg)))
-                    PhSwapReferenceFont(&handlesContext->TreeNewFont, handlesContext->TreeNewHandle, treeNewFont, TRUE);
+                if (treeNewFont = PhCreateTreeWindowFontObject(PhGetWindowDpi(hwndDlg)))
+                    PhSwapOwnedFont(&handlesContext->TreeNewFont, handlesContext->TreeNewHandle, treeNewFont, TRUE);
             }
         }
         break;
@@ -895,7 +913,7 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(handlesContext->SearchWindowHandle);
                     return TRUE;
@@ -964,7 +982,7 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
                     TreeNew_SetEmptyText(handlesContext->TreeNewHandle, &handlesContext->ErrorMessage->sr, 0);
                 }
 
-                InvalidateRect(handlesContext->TreeNewHandle, NULL, FALSE);
+                PhInvalidateRect(handlesContext->TreeNewHandle, NULL, FALSE);
             }
 
             if (count != 0)

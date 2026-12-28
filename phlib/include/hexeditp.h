@@ -93,7 +93,7 @@ VOID PhpHexEditUpdateMetrics(
 VOID PhpHexEditOnPaint(
     _In_ HWND hwnd,
     _In_ PPHP_HEXEDIT_CONTEXT Context,
-    _In_ PAINTSTRUCT *PaintStruct,
+    _In_ RECT* clientRect,
     _In_ HDC hdc
     );
 
@@ -195,11 +195,13 @@ VOID PhpHexEditSelDelete(
     _In_ LONG E
     );
 
-VOID PhpHexEditSelInsert(
+VOID PhpHexEditReplaceRange(
     _In_ HWND hwnd,
     _In_ PPHP_HEXEDIT_CONTEXT Context,
-    _In_ LONG S,
-    _In_ LONG L
+    _In_ LONG Start,
+    _In_ LONG End,
+    _In_reads_bytes_opt_(Length) CONST UCHAR *Data,
+    _In_ LONG Length
     );
 
 VOID PhpHexEditSetBuffer(

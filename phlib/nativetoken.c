@@ -15,6 +15,14 @@
 #include <kphuser.h>
 #include <lsasup.h>
 
+#ifndef PH_NATIVE_ADJUST_PRIVILEGE
+#define PH_NATIVE_ADJUST_PRIVILEGE 1
+#endif
+
+#ifndef PH_NATIVE_TOKEN_NAMED_OBJECT_PATH
+#define PH_NATIVE_TOKEN_NAMED_OBJECT_PATH 1
+#endif
+
 /**
  * Queries information about the token of the current process.
  */
@@ -47,9 +55,16 @@ PH_TOKEN_ATTRIBUTES PhGetOwnTokenAttributes(
         if (attributes.TokenHandle)
         {
             PH_TOKEN_USER tokenUser;
+            BOOLEAN tamperProtected;
 
             PhGetTokenElevation(attributes.TokenHandle, &elevated);
             PhGetTokenElevationType(attributes.TokenHandle, &elevationType);
+
+            if (WindowsVersion >= WINDOWS_11_24H2 &&
+                NT_SUCCESS(PhGetTokenIsTamperProtected(attributes.TokenHandle, &tamperProtected)))
+            {
+                attributes.TamperProtected = tamperProtected;
+            }
 
             if (NT_SUCCESS(PhGetTokenUser(attributes.TokenHandle, &tokenUser)))
             {
@@ -685,6 +700,38 @@ NTSTATUS PhGetTokenIsAppContainer(
 }
 
 /**
+ * Gets whether the token has tamper protection.
+ *
+ * \param TokenHandle A handle to a token. The handle must have TOKEN_QUERY access.
+ * \param IsTamperProtected Receives TRUE if the token has tamper protection.
+ * \return Successful or errant status.
+ */
+NTSTATUS PhGetTokenIsTamperProtected(
+    _In_ HANDLE TokenHandle,
+    _Out_ PBOOLEAN IsTamperProtected
+    )
+{
+    NTSTATUS status;
+    ULONG returnLength;
+    TOKEN_TAMPER_PROTECTION_INFORMATION tamperProtection;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenHasTamperProtection,
+        &tamperProtection,
+        sizeof(TOKEN_TAMPER_PROTECTION_INFORMATION),
+        &returnLength
+        );
+
+    if (!NT_SUCCESS(status))
+        return status;
+
+    *IsTamperProtected = !!tamperProtection.HasTamperProtection;
+
+    return status;
+}
+
+/**
  * Gets a value that includes the app container number for the token.
  *
  * \param TokenHandle A handle to a token. The handle must have TOKEN_QUERY access.
@@ -952,6 +999,268 @@ NTSTATUS PhGetTokenTrustLevel(
 }
 
 /**
+ * Gets whether a token belongs to an App Silo.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param IsAppSilo Receives whether the token is an App Silo token.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenIsAppSilo(
+    _In_ HANDLE TokenHandle,
+    _Out_ PBOOLEAN IsAppSilo
+    )
+{
+    NTSTATUS status;
+    TOKEN_APP_SILO_INFORMATION information;
+    ULONG returnLength;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenIsAppSilo,
+        &information,
+        sizeof(information),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status))
+    {
+        *IsAppSilo = !!information.IsAppSilo;
+    }
+
+    return status;
+}
+
+/**
+ * Gets a token's logging information.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param LoggingInformation Receives a pointer to the allocated TOKEN_LOGGING_INFORMATION structure.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenLoggingInformation(
+    _In_ HANDLE TokenHandle,
+    _Out_ PTOKEN_LOGGING_INFORMATION* LoggingInformation
+    )
+{
+    NTSTATUS status;
+    PVOID loggingInformation;
+
+    status = PhpQueryTokenVariableSize(
+        TokenHandle,
+        TokenLoggingInformation,
+        &loggingInformation
+        );
+
+    if (NT_SUCCESS(status))
+    {
+        *LoggingInformation = (PTOKEN_LOGGING_INFORMATION)loggingInformation;
+    }
+
+    return status;
+}
+
+/**
+ * Gets whether a token is in learning mode.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param LearningMode Receives whether learning mode is enabled.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenLearningMode(
+    _In_ HANDLE TokenHandle,
+    _Out_ PBOOLEAN LearningMode
+    )
+{
+    NTSTATUS status;
+    TOKEN_LEARNING_MODE information;
+    ULONG returnLength;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenLearningMode,
+        &information,
+        sizeof(information),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status))
+    {
+        *LearningMode = !!information.LearningMode;
+    }
+
+    return status;
+}
+
+/**
+ * Gets whether a token represents a system-managed administrator.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param IsSystemManagedAdmin Receives whether the token is a system-managed admin token.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenIsSystemManagedAdmin(
+    _In_ HANDLE TokenHandle,
+    _Out_ PBOOLEAN IsSystemManagedAdmin
+    )
+{
+    NTSTATUS status;
+    TOKEN_SYSTEM_MANAGED_ADMIN_INFORMATION information;
+    ULONG returnLength;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenIsSystemManagedAdmin,
+        &information,
+        sizeof(information),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status))
+    {
+        *IsSystemManagedAdmin = !!information.IsSystemManagedAdmin;
+    }
+
+    return status;
+}
+
+/**
+ * Sets whether a token is marked as an installer token.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_ADJUST_DEFAULT or required set access.
+ * \param IsInstaller TRUE to mark the token as an installer token, FALSE otherwise.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhSetTokenIsInstaller(
+    _In_ HANDLE TokenHandle,
+    _In_ BOOLEAN IsInstaller
+    )
+{
+    TOKEN_INSTALLER_INFORMATION information;
+
+    information.IsInstaller = IsInstaller ? TRUE : FALSE;
+
+    return NtSetInformationToken(
+        TokenHandle,
+        TokenIsInstaller,
+        &information,
+        sizeof(information)
+        );
+}
+
+/**
+ * Gets a token's anti-tamper protection state.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param HasTamperProtection Receives whether tamper protection is enabled.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenTamperProtection(
+    _In_ HANDLE TokenHandle,
+    _Out_ PBOOLEAN HasTamperProtection
+    )
+{
+    NTSTATUS status;
+    TOKEN_TAMPER_PROTECTION_INFORMATION information;
+    ULONG returnLength;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenHasTamperProtection,
+        &information,
+        sizeof(information),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status))
+    {
+        *HasTamperProtection = !!information.HasTamperProtection;
+    }
+
+    return status;
+}
+
+/**
+ * Gets a copy of an anti-tamper SID from a token.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param TokenInformationClass One of TokenAppIdentitySid, TokenAppInstanceSid, or TokenAppSuiteSid.
+ * \param Sid Receives a pointer to a newly allocated SID copy.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenAntiTamperSid(
+    _In_ HANDLE TokenHandle,
+    _In_ TOKEN_INFORMATION_CLASS TokenInformationClass,
+    _Out_ PSID* Sid
+    )
+{
+    NTSTATUS status;
+    UCHAR tokenSidBuffer[TOKEN_APPCONTAINER_SID_MAX_SIZE];
+    PTOKEN_APPCONTAINER_INFORMATION tokenSid;
+    ULONG returnLength;
+
+    if (
+        TokenInformationClass != TokenAppIdentitySid &&
+        TokenInformationClass != TokenAppInstanceSid &&
+        TokenInformationClass != TokenAppSuiteSid
+        )
+    {
+        return STATUS_INVALID_INFO_CLASS;
+    }
+
+    tokenSid = (PTOKEN_APPCONTAINER_INFORMATION)tokenSidBuffer;
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenInformationClass,
+        tokenSid,
+        sizeof(tokenSidBuffer),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status))
+    {
+        if (tokenSid->TokenAppContainer)
+        {
+            *Sid = PhAllocateCopy(tokenSid->TokenAppContainer, PhLengthSid(tokenSid->TokenAppContainer));
+        }
+        else
+        {
+            status = STATUS_NOT_FOUND;
+        }
+    }
+
+    return status;
+}
+
+/**
+ * Gets a token's anti-tamper entitlements.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param Entitlements Receives a pointer to the allocated TOKEN_GROUPS structure.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenEntitlements(
+    _In_ HANDLE TokenHandle,
+    _Out_ PTOKEN_GROUPS* Entitlements
+    )
+{
+    NTSTATUS status;
+    PVOID entitlements;
+
+    status = PhpQueryTokenVariableSize(
+        TokenHandle,
+        TokenEntitlements,
+        &entitlements
+        );
+
+    if (NT_SUCCESS(status))
+    {
+        *Entitlements = (PTOKEN_GROUPS)entitlements;
+    }
+
+    return status;
+}
+
+/**
  * Gets a token's AppContainer SID.
  *
  * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
@@ -975,6 +1284,100 @@ NTSTATUS PhGetTokenAppContainerSid(
         );
 
     if (NT_SUCCESS(status) && !AppContainerSid->AppContainer.Sid)
+    {
+        status = STATUS_NOT_FOUND;
+    }
+
+    return status;
+}
+
+/**
+ * Gets the app identity SID of a tamper protected token.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param AppIdentitySid Receives the PH_TOKEN_APPCONTAINER structure.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenAppIdentitySid(
+    _In_ HANDLE TokenHandle,
+    _Out_ PPH_TOKEN_APPCONTAINER AppIdentitySid
+    )
+{
+    NTSTATUS status;
+    ULONG returnLength;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenAppIdentitySid,
+        AppIdentitySid,
+        sizeof(PH_TOKEN_APPCONTAINER),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status) && !AppIdentitySid->AppContainer.Sid)
+    {
+        status = STATUS_NOT_FOUND;
+    }
+
+    return status;
+}
+
+/**
+ * Gets the app instance SID of a tamper protected token.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param AppInstanceSid Receives the PH_TOKEN_APPCONTAINER structure.
+ * \return NTSTATUS Successful or errant status.
+ */
+NTSTATUS PhGetTokenAppInstanceSid(
+    _In_ HANDLE TokenHandle,
+    _Out_ PPH_TOKEN_APPCONTAINER AppInstanceSid
+    )
+{
+    NTSTATUS status;
+    ULONG returnLength;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenAppInstanceSid,
+        AppInstanceSid,
+        sizeof(PH_TOKEN_APPCONTAINER),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status) && !AppInstanceSid->AppContainer.Sid)
+    {
+        status = STATUS_NOT_FOUND;
+    }
+
+    return status;
+}
+
+/**
+ * Gets the app suite SID of a tamper protected token.
+ *
+ * \param TokenHandle A handle to a token. Must have TOKEN_QUERY access.
+ * \param AppSuiteSid Receives the PH_TOKEN_APPCONTAINER structure.
+ * \return NTSTATUS Successful or errant status. STATUS_NOT_FOUND when the
+ * token has no suite.
+ */
+NTSTATUS PhGetTokenAppSuiteSid(
+    _In_ HANDLE TokenHandle,
+    _Out_ PPH_TOKEN_APPCONTAINER AppSuiteSid
+    )
+{
+    NTSTATUS status;
+    ULONG returnLength;
+
+    status = NtQueryInformationToken(
+        TokenHandle,
+        TokenAppSuiteSid,
+        AppSuiteSid,
+        sizeof(PH_TOKEN_APPCONTAINER),
+        &returnLength
+        );
+
+    if (NT_SUCCESS(status) && !AppSuiteSid->AppContainer.Sid)
     {
         status = STATUS_NOT_FOUND;
     }
@@ -1129,6 +1532,8 @@ NTSTATUS PhDoesTokenSecurityAttributeExist(
     UNICODE_STRING attributeName;
     ULONG returnLength;
 
+    *SecurityAttributeExists = FALSE;
+
     if (!PhStringRefToUnicodeString(AttributeName, &attributeName))
         return STATUS_NAME_TOO_LONG;
 
@@ -1210,7 +1615,7 @@ BOOLEAN PhGetTokenIsFullTrustPackage(
 
 /**
  * Determines whether a token is a process user service (SCM user service) by checking the WIN://SCMUserService attribute.
- * 
+ *
  * \param TokenHandle A handle to a token.
  * \param IsStronglyNamed Receives TRUE if the attribute exists.
  * \return NTSTATUS Successful or errant status.
@@ -1462,20 +1867,17 @@ PPH_STRING PhGetTokenPackageApplicationUserModelId(
 
         if (attribute && attribute->ValueType == TOKEN_SECURITY_ATTRIBUTE_TYPE_STRING && attribute->ValueCount >= 3)
         {
-            PPH_STRING relativeIdName;
-            PPH_STRING packageFamilyName;
+            PH_STRINGREF relativeIdName;
+            PH_STRINGREF packageFamilyName;
 
-            relativeIdName = PhCreateStringFromUnicodeString(&attribute->Values.String[1]);
-            packageFamilyName = PhCreateStringFromUnicodeString(&attribute->Values.String[2]);
+            PhUnicodeStringToStringRef(&attribute->Values.String[1], &relativeIdName);
+            PhUnicodeStringToStringRef(&attribute->Values.String[2], &packageFamilyName);
 
             applicationUserModelId = PhConcatStringRef3(
-                &packageFamilyName->sr,
+                &packageFamilyName,
                 &separator,
-                &relativeIdName->sr
+                &relativeIdName
                 );
-
-            PhDereferenceObject(packageFamilyName);
-            PhDereferenceObject(relativeIdName);
         }
 
         PhFree(info);
@@ -1544,16 +1946,20 @@ NTSTATUS PhGetTokenNamedObjectPath(
     NTSTATUS status;
     UNICODE_STRING objectPath;
 
+    RtlInitEmptyUnicodeString(&objectPath, NULL, 0);
+
+#if defined(PH_NATIVE_TOKEN_NAMED_OBJECT_PATH)
     if (!RtlGetTokenNamedObjectPath_Import())
         return STATUS_NOT_SUPPORTED;
-
-    RtlInitEmptyUnicodeString(&objectPath, NULL, 0);
 
     status = RtlGetTokenNamedObjectPath_Import()(
         TokenHandle,
         Sid,
         &objectPath
         );
+#else
+    status = RtlGetTokenNamedObjectPath(TokenHandle, Sid, &objectPath);
+#endif
 
     if (NT_SUCCESS(status))
     {
@@ -1583,10 +1989,11 @@ NTSTATUS PhGetAppContainerNamedObjectPath(
     NTSTATUS status;
     UNICODE_STRING objectPath;
 
+    RtlInitEmptyUnicodeString(&objectPath, NULL, 0);
+
+#if defined(PH_NATIVE_TOKEN_NAMED_OBJECT_PATH)
     if (!RtlGetAppContainerNamedObjectPath_Import())
         return STATUS_UNSUCCESSFUL;
-
-    RtlInitEmptyUnicodeString(&objectPath, NULL, 0);
 
     status = RtlGetAppContainerNamedObjectPath_Import()(
         TokenHandle,
@@ -1594,6 +2001,14 @@ NTSTATUS PhGetAppContainerNamedObjectPath(
         RelativePath,
         &objectPath
         );
+#else
+    status = RtlGetAppContainerNamedObjectPath(
+        TokenHandle,
+        AppContainerSid,
+        RelativePath,
+        &objectPath
+        );
+#endif
 
     if (NT_SUCCESS(status))
     {
@@ -1763,6 +2178,7 @@ NTSTATUS PhAdjustPrivilege(
     _In_ BOOLEAN Enable
     )
 {
+#if defined(PH_NATIVE_ADJUST_PRIVILEGE)
     NTSTATUS status;
     HANDLE tokenHandle;
     TOKEN_PRIVILEGES privileges;
@@ -1825,6 +2241,105 @@ NTSTATUS PhAdjustPrivilege(
         return STATUS_PRIVILEGE_NOT_HELD;
 
     return status;
+#else
+    NTSTATUS status;
+    BOOLEAN wasEnabled;
+
+    if (!Privilege)
+    {
+        LUID privilegeLuid;
+        PH_STRINGREF privilegeName;
+
+        if (!PrivilegeName)
+            return STATUS_INVALID_PARAMETER_1;
+
+        PhInitializeStringRefLongHint(&privilegeName, PrivilegeName);
+
+        status = PhLookupPrivilegeValue(&privilegeName, &privilegeLuid);
+
+        if (!NT_SUCCESS(status))
+            return status;
+
+        Privilege = privilegeLuid.LowPart;
+    }
+
+    return RtlAdjustPrivilege((ULONG)Privilege, Enable, FALSE, &wasEnabled);
+#endif
+}
+
+/**
+ * Enables a privilege for the current thread only, leaving the process token untouched.
+ *
+ * A thread that is not impersonating gets an impersonation copy of its own process token
+ * (RtlImpersonateSelf) with the privilege enabled on it; the release reverts the impersonation.
+ * A thread that is already impersonating keeps its token: the privilege is enabled on that token
+ * and the release restores the previous state without ending the impersonation. Acquisitions nest;
+ * release them in reverse order.
+ *
+ * \param Privilege The privilege constant to enable (SE_*_PRIVILEGE).
+ * \param State Receives what the release must undo.
+ * \return NTSTATUS Successful or errant status. STATUS_PRIVILEGE_NOT_HELD when the token does not
+ * hold the privilege.
+ */
+NTSTATUS PhAcquireCurrentThreadPrivilege(
+    _In_ LONG Privilege,
+    _Out_ PPH_THREAD_PRIVILEGE_STATE State
+    )
+{
+    NTSTATUS status;
+    BOOLEAN wasEnabled = FALSE;
+
+    memset(State, 0, sizeof(PH_THREAD_PRIVILEGE_STATE));
+    State->Privilege = Privilege;
+
+    // Client = TRUE adjusts the thread's impersonation token and reports STATUS_NO_TOKEN when
+    // there is none; that is the case that installs a copy of the process token.
+    status = RtlAdjustPrivilege(Privilege, TRUE, TRUE, &wasEnabled);
+
+    if (status == STATUS_NO_TOKEN)
+    {
+        status = RtlImpersonateSelf(SecurityImpersonation);
+
+        if (!NT_SUCCESS(status))
+            return status;
+
+        status = RtlAdjustPrivilege(Privilege, TRUE, TRUE, &wasEnabled);
+
+        if (!NT_SUCCESS(status))
+        {
+            PhRevertImpersonationToken(NtCurrentThread());
+            return status;
+        }
+
+        State->Impersonated = TRUE;
+    }
+
+    if (NT_SUCCESS(status))
+        State->WasEnabled = wasEnabled;
+
+    return status;
+}
+
+/**
+ * Undoes PhAcquireCurrentThreadPrivilege: restores the privilege's previous state on the thread's
+ * impersonation token and then reverts the impersonation if the acquisition installed it.
+ *
+ * \param State The state written by PhAcquireCurrentThreadPrivilege. Releases must pair with
+ * acquisitions in reverse order. There is nothing a caller can do about a failed release, so
+ * each step is verified rather than returned.
+ */
+VOID PhReleaseCurrentThreadPrivilege(
+    _In_ PPH_THREAD_PRIVILEGE_STATE State
+    )
+{
+    BOOLEAN wasEnabled;
+
+    // Restored even when the token is about to be discarded: it verifies that the thread still
+    // carries the token the acquisition adjusted, which a release out of order would break.
+    NT_VERIFY(NT_SUCCESS(RtlAdjustPrivilege(State->Privilege, State->WasEnabled, TRUE, &wasEnabled)));
+
+    if (State->Impersonated)
+        NT_VERIFY(NT_SUCCESS(PhRevertImpersonationToken(NtCurrentThread())));
 }
 
 /**
@@ -2091,79 +2606,88 @@ NTSTATUS PhGetTokenIntegrityLevelEx(
     static CONST PH_INTEGRITY_LEVEL_STRING_ENTRY integrityLevelStringTable[] =
     {
         { PH_STRINGREF_INIT(L"Untrusted"), { .Mandatory = MandatoryLevelUntrusted } },
-        { PH_STRINGREF_INIT(L"Low"), {.Mandatory = MandatoryLevelLow }},
+        { PH_STRINGREF_INIT(L"Low"), { .Mandatory = MandatoryLevelLow }},
         { PH_STRINGREF_INIT(L"Medium"), { .Mandatory = MandatoryLevelMedium } },
         { PH_STRINGREF_INIT(L"Medium+"), { .Mandatory = MandatoryLevelMedium, .Plus = TRUE } },
         { PH_STRINGREF_INIT(L"High"), { .Mandatory = MandatoryLevelHigh, } },
         { PH_STRINGREF_INIT(L"System"), { .Mandatory = MandatoryLevelSystem, } },
         { PH_STRINGREF_INIT(L"Secure"), { .Mandatory = MandatoryLevelSecureProcess, } },
         { PH_STRINGREF_INIT(L"Untrusted (AppContainer)"), { .Mandatory = MandatoryLevelUntrusted, .AppContainer = TRUE, } },
-        { PH_STRINGREF_INIT(L"Low (AppContainer)"), {.Mandatory = MandatoryLevelLow, .AppContainer = TRUE, } },
+        { PH_STRINGREF_INIT(L"Low (AppContainer)"), { .Mandatory = MandatoryLevelLow, .AppContainer = TRUE, } },
         { PH_STRINGREF_INIT(L"Medium (AppContainer)"), { .Mandatory = MandatoryLevelMedium, .AppContainer = TRUE, } },
         { PH_STRINGREF_INIT(L"Medium+ (AppContainer)"), { .Mandatory = MandatoryLevelMedium, .AppContainer = TRUE, .Plus = TRUE, } },
         { PH_STRINGREF_INIT(L"High (AppContainer)"), { .Mandatory = MandatoryLevelHigh, .AppContainer = TRUE, } },
         { PH_STRINGREF_INIT(L"System (AppContainer)"), { .Mandatory = MandatoryLevelSystem, .AppContainer = TRUE, } },
         { PH_STRINGREF_INIT(L"Secure (AppContainer)"), { .Mandatory = MandatoryLevelSecureProcess, .AppContainer = TRUE, } },
     };
-
     NTSTATUS status;
     PH_INTEGRITY_LEVEL integrityLevel;
     MANDATORY_LEVEL_RID integrityLevelRID;
     BOOLEAN tokenIsAppContainer;
 
-    integrityLevel.Level = 0;
+    status = PhGetTokenIntegrityLevelRID(TokenHandle, &integrityLevelRID, NULL);
 
-    if (!NT_SUCCESS(status = PhGetTokenIntegrityLevelRID(TokenHandle, &integrityLevelRID, NULL)))
+    if (!NT_SUCCESS(status))
         return status;
 
-    if (IntegrityLevel)
-    {
-        switch (integrityLevelRID)
-        {
-        case SECURITY_MANDATORY_UNTRUSTED_RID:
-            integrityLevel.Mandatory = MandatoryLevelUntrusted;
-            break;
-        case SECURITY_MANDATORY_LOW_RID:
-            integrityLevel.Mandatory = MandatoryLevelLow;
-            break;
-        case SECURITY_MANDATORY_MEDIUM_RID:
-            integrityLevel.Mandatory = MandatoryLevelMedium;
-            break;
-        case SECURITY_MANDATORY_MEDIUM_PLUS_RID:
-            integrityLevel.Mandatory = MandatoryLevelMedium;
-            integrityLevel.Plus = TRUE;
-            break;
-        case SECURITY_MANDATORY_HIGH_RID:
-            integrityLevel.Mandatory = MandatoryLevelHigh;
-            break;
-        case SECURITY_MANDATORY_SYSTEM_RID:
-            integrityLevel.Mandatory = MandatoryLevelSystem;
-            break;
-        case SECURITY_MANDATORY_PROTECTED_PROCESS_RID:
-            integrityLevel.Mandatory = MandatoryLevelSecureProcess;
-            break;
-        default:
-            return STATUS_UNSUCCESSFUL;
-        }
-    }
+    integrityLevel.AppContainer = FALSE;
+    integrityLevel.Mandatory = -1;
+    integrityLevel.Plus = FALSE;
 
     if (NT_SUCCESS(PhGetTokenIsAppContainer(TokenHandle, &tokenIsAppContainer)) && tokenIsAppContainer)
+    {
         integrityLevel.AppContainer = TRUE;
+    }
+
+    // Note: The local union must be populated even if IntegrityLevel is NULL, otherwise
+    // integrityLevel.Level evaluates to 0 and string resolution fails. (dmex)
+
+    switch (integrityLevelRID)
+    {
+    case SECURITY_MANDATORY_UNTRUSTED_RID:
+        integrityLevel.Mandatory = MandatoryLevelUntrusted;
+        break;
+    case SECURITY_MANDATORY_LOW_RID:
+        integrityLevel.Mandatory = MandatoryLevelLow;
+        break;
+    case SECURITY_MANDATORY_MEDIUM_RID:
+        integrityLevel.Mandatory = MandatoryLevelMedium;
+        break;
+    case SECURITY_MANDATORY_MEDIUM_PLUS_RID:
+        integrityLevel.Mandatory = MandatoryLevelMedium;
+        integrityLevel.Plus = TRUE;
+        break;
+    case SECURITY_MANDATORY_HIGH_RID:
+        integrityLevel.Mandatory = MandatoryLevelHigh;
+        break;
+    case SECURITY_MANDATORY_SYSTEM_RID:
+        integrityLevel.Mandatory = MandatoryLevelSystem;
+        break;
+    case SECURITY_MANDATORY_PROTECTED_PROCESS_RID:
+        integrityLevel.Mandatory = MandatoryLevelSecureProcess;
+        break;
+    default:
+        return STATUS_UNSUCCESSFUL;
+    }
+
+    // Note: integrityLevel.Level and others now safe to access.
 
     if (IntegrityLevel)
-        IntegrityLevel->Level = integrityLevel.Level;
-
-    if (!IntegrityString)
-        return STATUS_SUCCESS;
-
-    *IntegrityString = &integrityLevelDefaultString;
-
-    for (ULONG i = 0; i < RTL_NUMBER_OF(integrityLevelStringTable); i++)
     {
-        if (integrityLevelStringTable[i].IntegrityLevel.Level == integrityLevel.Level)
+        IntegrityLevel->Level = integrityLevel.Level;
+    }
+
+    if (IntegrityString)
+    {
+        *IntegrityString = &integrityLevelDefaultString;
+
+        for (ULONG i = 0; i < RTL_NUMBER_OF(integrityLevelStringTable); i++)
         {
-            *IntegrityString = &integrityLevelStringTable[i].String;
-            break;
+            if (integrityLevelStringTable[i].IntegrityLevel.Level == integrityLevel.Level)
+            {
+                *IntegrityString = &integrityLevelStringTable[i].String;
+                break;
+            }
         }
     }
 
@@ -2293,5 +2817,176 @@ NTSTATUS PhGetTokenProcessTrustLevelRID(
 
     PhFree(trustLevel);
 
+    return status;
+}
+
+/**
+ * Creates a restricted token.
+ *
+ * \param ExistingTokenHandle A handle to a primary or impersonation token. The token can also be a restricted token. The handle must have TOKEN_DUPLICATE access.
+ * \param Flags Specifies additional privilege options.
+ * \param DisableSidCount The number of entries in the SidsToDisable array.
+ * \param SidsToDisable An array of SID_AND_ATTRIBUTES structures that specify the deny-only SIDs in the restricted token. This parameter is optional and can be NULL.
+ * \param DeletePrivilegeCount The number of entries in the PrivilegesToDelete array.
+ * \param PrivilegesToDelete An array of LUID_AND_ATTRIBUTES structures that specify the privileges to delete in the restricted token. This parameter is optional and can be NULL.
+ * \param RestrictedSidCount The number of entries in the SidsToRestrict array.
+ * \param SidsToRestrict An array of SID_AND_ATTRIBUTES structures that specify a list of restricting SIDs for the new token. This parameter is optional and can be NULL.
+ * \param NewTokenHandle A variable which receives a handle to the new restricted token.
+ * \return Successful or errant status.
+ */
+NTSTATUS PhCreateRestrictedToken(
+    _In_ HANDLE ExistingTokenHandle,
+    _In_ ULONG Flags,
+    _In_ ULONG DisableSidCount,
+    _In_reads_opt_(DisableSidCount) PSID_AND_ATTRIBUTES SidsToDisable,
+    _In_ ULONG DeletePrivilegeCount,
+    _In_reads_opt_(DeletePrivilegeCount) PLUID_AND_ATTRIBUTES PrivilegesToDelete,
+    _In_ ULONG RestrictedSidCount,
+    _In_reads_opt_(RestrictedSidCount) PSID_AND_ATTRIBUTES SidsToRestrict,
+    _Out_ PHANDLE NewTokenHandle
+    )
+{
+    PTOKEN_GROUPS disabledSids = NULL;
+    PTOKEN_PRIVILEGES deletedPrivileges = NULL;
+    PTOKEN_GROUPS restrictedSids = NULL;
+    NTSTATUS status;
+    SIZE_T size;
+
+    // Convert the caller's SID_AND_ATTRIBUTES array into the
+    // TOKEN_GROUPS structure expected by NtFilterToken.
+
+    if (DisableSidCount != 0)
+    {
+        if (SidsToDisable == NULL)
+        {
+            status = STATUS_INVALID_PARAMETER;
+            goto FailureWithoutCleanup;
+        }
+
+        size = sizeof(TOKEN_GROUPS) + ((SIZE_T)DisableSidCount - 1) * sizeof(SID_AND_ATTRIBUTES);
+
+        if (size > MAXULONG)
+        {
+            status = STATUS_INTEGER_OVERFLOW;
+            goto FailureWithoutCleanup;
+        }
+
+        disabledSids = PhAllocateZero(size);
+
+        if (disabledSids == NULL)
+        {
+            status = STATUS_INSUFFICIENT_RESOURCES;
+            goto FailureWithoutCleanup;
+        }
+
+        disabledSids->GroupCount = DisableSidCount;
+
+        RtlCopyMemory(
+            disabledSids->Groups,
+            SidsToDisable,
+            DisableSidCount * sizeof(SID_AND_ATTRIBUTES)
+            );
+    }
+
+    //
+    // Convert the LUID_AND_ATTRIBUTES array into TOKEN_PRIVILEGES.
+    //
+
+    if (DeletePrivilegeCount != 0)
+    {
+        if (PrivilegesToDelete == NULL)
+        {
+            status = STATUS_INVALID_PARAMETER;
+            goto Cleanup;
+        }
+
+        size = sizeof(TOKEN_PRIVILEGES) + ((SIZE_T)DeletePrivilegeCount - 1) * sizeof(LUID_AND_ATTRIBUTES);
+
+        if (size > MAXULONG)
+        {
+            status = STATUS_INTEGER_OVERFLOW;
+            goto Cleanup;
+        }
+
+        deletedPrivileges = PhAllocateZero(size);
+
+        if (deletedPrivileges == NULL)
+        {
+            status = STATUS_INSUFFICIENT_RESOURCES;
+            goto Cleanup;
+        }
+
+        deletedPrivileges->PrivilegeCount = DeletePrivilegeCount;
+
+        RtlCopyMemory(
+            deletedPrivileges->Privileges,
+            PrivilegesToDelete,
+            DeletePrivilegeCount * sizeof(LUID_AND_ATTRIBUTES)
+            );
+    }
+
+    //
+    // Convert the restricted SID array into TOKEN_GROUPS.
+    //
+
+    if (RestrictedSidCount != 0)
+    {
+        if (SidsToRestrict == NULL)
+        {
+            status = STATUS_INVALID_PARAMETER;
+            goto Cleanup;
+        }
+
+        size = sizeof(TOKEN_GROUPS) + ((SIZE_T)RestrictedSidCount - 1) * sizeof(SID_AND_ATTRIBUTES);
+
+        if (size > MAXULONG)
+        {
+            status = STATUS_INTEGER_OVERFLOW;
+            goto Cleanup;
+        }
+
+        restrictedSids = PhAllocateZero(size);
+
+        if (restrictedSids == NULL)
+        {
+            status = STATUS_INSUFFICIENT_RESOURCES;
+            goto Cleanup;
+        }
+
+        restrictedSids->GroupCount = RestrictedSidCount;
+
+        RtlCopyMemory(
+            restrictedSids->Groups,
+            SidsToRestrict,
+            RestrictedSidCount * sizeof(SID_AND_ATTRIBUTES)
+            );
+    }
+
+    status = NtFilterToken(
+        ExistingTokenHandle,
+        Flags,
+        disabledSids,
+        deletedPrivileges,
+        restrictedSids,
+        NewTokenHandle
+        );
+
+Cleanup:
+    if (disabledSids)
+    {
+        PhFree(disabledSids);
+    }
+
+    if (deletedPrivileges)
+    {
+        PhFree(deletedPrivileges);
+    }
+
+    if (restrictedSids)
+    {
+        PhFree(restrictedSids);
+    }
+
+FailureWithoutCleanup:
     return status;
 }

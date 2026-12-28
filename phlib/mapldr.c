@@ -15,6 +15,136 @@
 #include <mapimg.h>
 #include <mapldr.h>
 
+#ifndef PH_NATIVE_IMAGE_DIRECTORY_ENTRY_TO_DATA
+#define PH_NATIVE_IMAGE_DIRECTORY_ENTRY_TO_DATA 1
+#endif
+
+#ifndef PH_NATIVE_LOAD_STRING
+#define PH_NATIVE_LOAD_STRING 1
+#endif
+
+/**
+ * Retrieves a PE image data-directory entry.
+ *
+ * \param BaseOfImage The base address of the mapped image or file.
+ * \param MappedAsImage Specifies whether the image is mapped as an image.
+ * \param DirectoryEntry The data-directory index.
+ * \param Size A pointer that receives the directory size.
+ * \return A pointer to the directory data, or NULL if unavailable.
+ */
+PVOID PhImageDirectoryEntryToData(
+    _In_ PVOID BaseOfImage,
+    _In_ BOOLEAN MappedAsImage,
+    _In_ USHORT DirectoryEntry,
+    _Out_ PULONG Size
+    )
+{
+#if defined(PH_NATIVE_IMAGE_DIRECTORY_ENTRY_TO_DATA)
+    PIMAGE_DOS_HEADER dosHeader;
+    PIMAGE_NT_HEADERS ntHeaders;
+    PIMAGE_DATA_DIRECTORY dataDirectory;
+    PIMAGE_SECTION_HEADER section;
+    ULONG_PTR rva;
+    ULONG index;
+
+    *Size = 0;
+
+    if (!BaseOfImage)
+        return NULL;
+
+    __try
+    {
+        dosHeader = (PIMAGE_DOS_HEADER)BaseOfImage;
+
+        if (dosHeader->e_magic != IMAGE_DOS_SIGNATURE)
+            return NULL;
+
+        if (dosHeader->e_lfanew < sizeof(IMAGE_DOS_HEADER) ||
+            dosHeader->e_lfanew > RTL_IMAGE_MAX_DOS_HEADER)
+            return NULL;
+
+        ntHeaders = (PIMAGE_NT_HEADERS)PTR_ADD_OFFSET(BaseOfImage, dosHeader->e_lfanew);
+
+        if (ntHeaders->Signature != IMAGE_NT_SIGNATURE)
+            return NULL;
+
+        if (ntHeaders->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR32_MAGIC)
+        {
+            PIMAGE_OPTIONAL_HEADER32 optionalHeader = (PIMAGE_OPTIONAL_HEADER32)&ntHeaders->OptionalHeader;
+
+            if (DirectoryEntry >= optionalHeader->NumberOfRvaAndSizes ||
+                FIELD_OFFSET(IMAGE_OPTIONAL_HEADER32, DataDirectory) +
+                (DirectoryEntry + 1) * sizeof(IMAGE_DATA_DIRECTORY) >
+                ntHeaders->FileHeader.SizeOfOptionalHeader)
+                return NULL;
+
+            dataDirectory = &optionalHeader->DataDirectory[DirectoryEntry];
+        }
+        else if (ntHeaders->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC)
+        {
+            PIMAGE_OPTIONAL_HEADER64 optionalHeader = (PIMAGE_OPTIONAL_HEADER64)&ntHeaders->OptionalHeader;
+
+            if (DirectoryEntry >= optionalHeader->NumberOfRvaAndSizes ||
+                FIELD_OFFSET(IMAGE_OPTIONAL_HEADER64, DataDirectory) +
+                (DirectoryEntry + 1) * sizeof(IMAGE_DATA_DIRECTORY) >
+                ntHeaders->FileHeader.SizeOfOptionalHeader)
+                return NULL;
+
+            dataDirectory = &optionalHeader->DataDirectory[DirectoryEntry];
+        }
+        else
+        {
+            return NULL;
+        }
+
+        if (!dataDirectory->VirtualAddress || !dataDirectory->Size)
+            return NULL;
+
+        if (MappedAsImage)
+        {
+            *Size = dataDirectory->Size;
+            return PTR_ADD_OFFSET(BaseOfImage, dataDirectory->VirtualAddress);
+        }
+
+        rva = dataDirectory->VirtualAddress;
+        section = IMAGE_FIRST_SECTION(ntHeaders);
+
+        for (index = 0; index < ntHeaders->FileHeader.NumberOfSections; index++)
+        {
+            ULONG sectionSize = max(section->Misc.VirtualSize, section->SizeOfRawData);
+
+            if (rva >= section->VirtualAddress &&
+                rva < (ULONG_PTR)section->VirtualAddress + sectionSize)
+            {
+                ULONG sectionOffset;
+                ULONG fileOffset;
+
+                if (!NT_SUCCESS(RtlULongSub((ULONG)rva, section->VirtualAddress, &sectionOffset)))
+                    return NULL;
+
+                if (sectionOffset >= section->SizeOfRawData)
+                    return NULL;
+
+                if (!NT_SUCCESS(RtlULongAdd(section->PointerToRawData, sectionOffset, &fileOffset)))
+                    return NULL;
+
+                *Size = dataDirectory->Size;
+                return PTR_ADD_OFFSET(BaseOfImage, fileOffset);
+            }
+
+            section++;
+        }
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+
+    return NULL;
+#else
+    return RtlImageDirectoryEntryToData(BaseOfImage, MappedAsImage, DirectoryEntry, Size);
+#endif
+}
+
 /**
  * Locates a loader entry in the current process.
  *
@@ -149,7 +279,7 @@ PVOID PhLoadLibrary(
     // - If the file name qualified this will succeed.
     // Note: Directories in the standard search path are not searched.
 
-    if (baseAddress = LoadLibraryEx(FileName, NULL, LOAD_LIBRARY_SEARCH_SYSTEM32))
+    if (NT_SUCCESS(PhLoadLibraryEx(&baseAddress, FileName, LOAD_LIBRARY_SEARCH_SYSTEM32)))
         return baseAddress;
 
     // Force the current executable directory as the default search path.
@@ -157,7 +287,7 @@ PVOID PhLoadLibrary(
     // - If the file name qualified this will succeed.
     // Note: Directories in the standard search path are not searched.
 
-    if (baseAddress = LoadLibraryEx(FileName, NULL, LOAD_LIBRARY_SEARCH_APPLICATION_DIR))
+    if (NT_SUCCESS(PhLoadLibraryEx(&baseAddress, FileName, LOAD_LIBRARY_SEARCH_APPLICATION_DIR)))
         return baseAddress;
 
     // Windows 7, Windows 8, Windows Server 2008 R2, and Windows Server 2008
@@ -167,7 +297,7 @@ PVOID PhLoadLibrary(
     {
         // Note: This case is required for Windows 7 without KB2533623 (dmex)
 
-        if (baseAddress = LoadLibraryEx(FileName, NULL, 0))
+        if (NT_SUCCESS(PhLoadLibraryEx(&baseAddress, FileName, 0)))
         {
             return baseAddress;
         }
@@ -677,17 +807,25 @@ NTSTATUS PhGetProcedureAddressRemote(
     }
 
 #ifdef _M_ARM64
-    exportsFlags = 0;
-    if (mappedImage.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC &&
-        mappedImage.NtHeaders->FileHeader.Machine == IMAGE_FILE_MACHINE_ARM64)
+    __try
     {
-        status = PhGetProcessArchitecture(ProcessHandle, &processArchitecture);
-
-        if (!NT_SUCCESS(status))
-            goto CleanupExit;
-
-        if (processArchitecture == IMAGE_FILE_MACHINE_AMD64)
-            exportsFlags |= PH_GET_IMAGE_EXPORTS_ARM64X;
+        exportsFlags = 0;
+        if (mappedImage.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC &&
+            mappedImage.NtHeaders->FileHeader.Machine == IMAGE_FILE_MACHINE_ARM64)
+        {
+            status = PhGetProcessArchitecture(ProcessHandle, &processArchitecture);
+    
+            if (!NT_SUCCESS(status))
+                goto CleanupExit;
+    
+            if (processArchitecture == IMAGE_FILE_MACHINE_AMD64)
+                exportsFlags |= PH_GET_IMAGE_EXPORTS_ARM64X;
+        }
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        status = GetExceptionCode();
+        goto CleanupExit;
     }
 
     status = PhGetMappedImageExportsEx(&exports, &mappedImage, exportsFlags);
@@ -724,6 +862,8 @@ NTSTATUS PhGetProcedureAddressRemote(
         if (DllBase)
             *DllBase = context.DllBase;
     }
+
+    PhDeleteMappedImageExports(&exports);
 
 CleanupExit:
     PhUnloadMappedImage(&mappedImage);
@@ -902,6 +1042,7 @@ PPH_STRING PhLoadString(
     _In_ ULONG ResourceId
     )
 {
+#if defined(PH_NATIVE_LOAD_STRING)
     ULONG resourceId = (LOWORD(ResourceId) >> 4) + 1;
     PIMAGE_RESOURCE_DIR_STRING_U stringBuffer;
     PPH_STRING string = NULL;
@@ -943,6 +1084,30 @@ PPH_STRING PhLoadString(
     }
 
     return string;
+#else
+    NTSTATUS status;
+    PCWSTR stringBuffer;
+    USHORT stringLength;
+
+    if (!RtlLoadString_Import())
+        return NULL;
+
+    status = RtlLoadString_Import()(
+        DllBase,
+        ResourceId,
+        NULL,
+        0,
+        &stringBuffer,
+        &stringLength,
+        NULL,
+        NULL
+        );
+
+    if (!NT_SUCCESS(status))
+        return NULL;
+
+    return PhCreateStringEx(stringBuffer, stringLength * sizeof(WCHAR));
+#endif
 }
 
 // rev from SHLoadIndirectString (dmex)
@@ -1552,7 +1717,16 @@ NTSTATUS PhLoaderEntryImageRvaToFileOffset(
             Rva < sectionHeader->VirtualAddress + sectionHeader->SizeOfRawData
             )
         {
-            *Offset = sectionHeader->PointerToRawData + (Rva - sectionHeader->VirtualAddress);
+            ULONG sectionOffset;
+            ULONG fileOffset;
+
+            if (!NT_SUCCESS(RtlULongSub((ULONG)Rva, sectionHeader->VirtualAddress, &sectionOffset)))
+                continue;
+
+            if (!NT_SUCCESS(RtlULongAdd(sectionHeader->PointerToRawData, sectionOffset, &fileOffset)))
+                continue;
+
+            *Offset = fileOffset;
             return STATUS_SUCCESS;
         }
     }
@@ -1661,10 +1835,16 @@ NTSTATUS PhLoaderEntryImageRvaToVa(
     if (!NT_SUCCESS(status))
         return status;
 
-    *Va = PTR_ADD_OFFSET(BaseAddress, UInt32Add32To64(
-        UInt32Sub32To64(Rva, imageSection->VirtualAddress),
-        imageSection->PointerToRawData
-        ));
+    ULONG sectionOffset;
+    ULONG fileOffset;
+
+    if (!NT_SUCCESS(RtlULongSub((ULONG)Rva, imageSection->VirtualAddress, &sectionOffset)))
+        return STATUS_FAIL_CHECK;
+
+    if (!NT_SUCCESS(RtlULongAdd(sectionOffset, imageSection->PointerToRawData, &fileOffset)))
+        return STATUS_FAIL_CHECK;
+
+    *Va = PTR_ADD_OFFSET(BaseAddress, fileOffset);
 
     return STATUS_SUCCESS;
 }

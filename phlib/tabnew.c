@@ -36,7 +36,7 @@ RTL_ATOM PhTabNewInitialization(
     wcex.cbWndExtra = sizeof(PVOID);
     wcex.hInstance = NtCurrentImageBase();
     wcex.hCursor = PhLoadCursor(NULL, IDC_ARROW);
-    wcex.hbrBackground = PhTabNewGetBackgroundBrush();
+    wcex.hbrBackground = NULL;
     wcex.lpszClassName = PH_TABNEW_CLASSNAME;
 
     return RegisterClassEx(&wcex);
@@ -69,9 +69,59 @@ PPH_TABNEW_CONTEXT PhCreateTabNewContext(
     context->MinTabWidth = PH_TABNEW_DEFAULT_MIN_WIDTH;
     context->PaddingX = PH_TABNEW_DEFAULT_PADDING_X;
     context->PaddingY = PH_TABNEW_DEFAULT_PADDING_Y;
+    context->EnableRedraw = 1;
     context->LayoutDirty = TRUE;
 
     return context;
+}
+
+static VOID PhTabNewCreateBufferedContext(
+    _In_ PPH_TABNEW_CONTEXT Context,
+    _In_ HDC Hdc
+    )
+{
+    LONG width;
+    LONG height;
+
+    if (Context->BufferedContext)
+        return;
+
+    width = max(1, Context->BufferedContextRect.right - Context->BufferedContextRect.left);
+    height = max(1, Context->BufferedContextRect.bottom - Context->BufferedContextRect.top);
+
+    Context->BufferedContext = CreateCompatibleDC(Hdc);
+    if (!Context->BufferedContext)
+        return;
+
+    Context->BufferedBitmap = PhCreateDIBSection(Hdc, PHBF_TOPDOWNDIB, width, height, NULL);
+    if (!Context->BufferedBitmap)
+    {
+        DeleteDC(Context->BufferedContext);
+        Context->BufferedContext = NULL;
+        return;
+    }
+
+    Context->BufferedOldBitmap = SelectBitmap(Context->BufferedContext, Context->BufferedBitmap);
+}
+
+static VOID PhTabNewDestroyBufferedContext(
+    _In_ PPH_TABNEW_CONTEXT Context
+    )
+{
+    if (Context->BufferedContext)
+    {
+        if (Context->BufferedOldBitmap)
+            SelectBitmap(Context->BufferedContext, Context->BufferedOldBitmap);
+
+        if (Context->BufferedBitmap)
+            DeleteBitmap(Context->BufferedBitmap);
+
+        DeleteDC(Context->BufferedContext);
+    }
+
+    Context->BufferedContext = NULL;
+    Context->BufferedOldBitmap = NULL;
+    Context->BufferedBitmap = NULL;
 }
 
 /**
@@ -185,7 +235,32 @@ VOID PhTabNewFlushLayout(
     if (NotifyLayout)
         PhTabNewSendLayoutNotify(Context);
 
-    InvalidateRect(Context->WindowHandle, NULL, Erase);
+    if (Context->EnableRedraw <= 0)
+    {
+        HRGN updateRegion;
+
+        // The scratch region is only a staging buffer for the accumulator below, so it can be
+        // reused instead of allocating a new region every time. (dmex)
+        updateRegion = PhGetScratchRegion(&Context->UpdateScratchRegion);
+
+        if (updateRegion)
+        {
+            GetUpdateRgn(Context->WindowHandle, updateRegion, FALSE);
+
+            if (!Context->SuspendUpdateRegion)
+                Context->SuspendUpdateRegion = CreateRectRgn(0, 0, 0, 0);
+
+            if (Context->SuspendUpdateRegion)
+            {
+                CombineRgn(Context->SuspendUpdateRegion, Context->SuspendUpdateRegion, updateRegion, RGN_OR);
+                return;
+            }
+        }
+
+        // The region couldn't be created; invalidate normally rather than discarding the damage.
+    }
+
+    PhInvalidateRect(Context->WindowHandle, NULL, Erase);
 }
 
 /**
@@ -218,6 +293,12 @@ VOID PhDestroyTabNewContext(
     if (Context->ThemeHandle)
         PhCloseThemeData(Context->ThemeHandle);
 
+    if (Context->SuspendUpdateRegion)
+        DeleteRgn(Context->SuspendUpdateRegion);
+
+    PhDeleteScratchRegion(&Context->UpdateScratchRegion);
+
+    PhTabNewDestroyBufferedContext(Context);
     PhTabNewDeleteCachedResources(Context);
 
     PhFree(Context);
@@ -314,7 +395,7 @@ VOID PhTabNewUpdateUxThemeMetrics(
     if (!Context->ThemeHandle)
         return;
 
-    hdc = GetDC(Context->WindowHandle);
+    hdc = PhGetDC(Context->WindowHandle);
 
     if (!hdc)
         return;
@@ -376,7 +457,7 @@ VOID PhTabNewUpdateUxThemeMetrics(
     if (oldFont)
         SelectFont(hdc, oldFont);
 
-    ReleaseDC(Context->WindowHandle, hdc);
+    PhReleaseDC(Context->WindowHandle, hdc);
 }
 
 /**
@@ -435,23 +516,6 @@ BOOLEAN PhTabNewUseDarkTheme(
         return FALSE;
 
     return PhGetColorBrightness(PhThemeWindowBackgroundColor) < PH_TABNEW_DARK_THEME_BRIGHTNESS;
-}
-
-HBRUSH PhTabNewGetBackgroundBrush(
-    VOID
-    )
-{
-    if (PhTabNewUseDarkTheme())
-    {
-        if (!PhThemeWindowBackgroundBrush)
-        {
-            PhThemeWindowBackgroundBrush = CreateSolidBrush(PhThemeWindowBackgroundColor);
-        }
-
-        return PhThemeWindowBackgroundBrush;
-    }
-
-    return CreateSolidBrush(RGB(0, 0, 0));
 }
 
 /**
@@ -532,7 +596,7 @@ LONG PhMeasureTabWidth(
 
     if (!localHdc)
     {
-        localHdc = GetDC(Context->WindowHandle);
+        localHdc = PhGetDC(Context->WindowHandle);
         if (!localHdc)
             return Context->MinTabWidth;
     }
@@ -563,7 +627,7 @@ LONG PhMeasureTabWidth(
         SelectFont(localHdc, oldFont);
 
     if (localHdc != Hdc)
-        ReleaseDC(Context->WindowHandle, localHdc);
+        PhReleaseDC(Context->WindowHandle, localHdc);
 
     if (width < Context->MinTabWidth)
         width = Context->MinTabWidth;
@@ -830,6 +894,7 @@ VOID PhTabNewLayout(
     )
 {
     RECT clientRect;
+    RECT layoutRect;
     HDC hdc = NULL;
     HFONT oldFont = NULL;
     LONG rowHeight = 0;
@@ -839,10 +904,34 @@ VOID PhTabNewLayout(
     BOOLEAN vertical = FALSE;
     ULONG i;
 
-    if (!PhGetClientRect(Context->WindowHandle, &clientRect))
+    if (!GetClientRect(Context->WindowHandle, &clientRect))
         return;
 
-    hdc = Hdc ? Hdc : GetDC(Context->WindowHandle);
+    // NOTE: Do not bail on an empty client rect when a virtual rect is set.
+    // Hosts such as PhPropSheetNew create the control at zero size and derive
+    // the strip extent from the layout computed here, so returning early would
+    // deadlock: no layout -> no strip thickness -> zero-height strip -> no
+    // layout. The virtual rect is the authoritative logical area in that case
+    // and the physical client rect is unused. (dmex)
+    if (!Context->HasVirtualRect && !(clientRect.right && clientRect.bottom))
+        return;
+
+    if (Context->HasVirtualRect)
+    {
+        PhSetRect(
+            &layoutRect,
+            0,
+            0,
+            Context->VirtualRect.right - Context->VirtualRect.left,
+            Context->VirtualRect.bottom - Context->VirtualRect.top
+            );
+    }
+    else
+    {
+        layoutRect = clientRect;
+    }
+
+    hdc = Hdc ? Hdc : PhGetDC(Context->WindowHandle);
     oldFont = SelectFont(hdc, Context->Font ? Context->Font : GetStockFont(DEFAULT_GUI_FONT));
 
     // Measure items and derive rowHeight / fixed width candidate
@@ -861,18 +950,18 @@ VOID PhTabNewLayout(
     }
 
     // Compute logical rows and initial item rects
-    PhTabNewComputeRows(Context, &clientRect, vertical, fixedTabWidth, rowCounts, rowWidths);
+    PhTabNewComputeRows(Context, &layoutRect, vertical, fixedTabWidth, rowCounts, rowWidths);
 
     // Reorder rows so selected row appears adjacent to the page edge
     PhTabNewApplyRowReordering(Context);
 
     // Stretch rows proportionally when required
-    PhTabNewStretchRows(Context, &clientRect, rowCounts, rowWidths);
+    PhTabNewStretchRows(Context, &layoutRect, rowCounts, rowWidths);
 
     // Right-align row 0 if requested (keep existing behavior)
     if (!vertical && (Context->StyleFlags & TNS_RIGHTALIGN) && Context->Items->Count > 0)
     {
-        LONG stripExtent = (LONG)(clientRect.right - clientRect.left);
+        LONG stripExtent = (LONG)(layoutRect.right - layoutRect.left);
         LONG rowMaxRight = MINLONG;
         LONG shift;
 
@@ -897,12 +986,15 @@ VOID PhTabNewLayout(
     }
 
     // Compute strip thickness and page rect
-    PhTabNewComputeStripThickness(Context, hdc, &clientRect);
-    PhTabNewComputePageRect(Context, &clientRect);
+    PhTabNewComputeStripThickness(Context, hdc, &layoutRect);
+    PhTabNewComputePageRect(
+        Context,
+        Context->HasVirtualRect ? &Context->VirtualRect : &clientRect
+        );
 
     SelectFont(hdc, oldFont);
     if (!Hdc)
-        ReleaseDC(Context->WindowHandle, hdc);
+        PhReleaseDC(Context->WindowHandle, hdc);
 
     if (rowCounts) PhFree(rowCounts);
     if (rowWidths) PhFree(rowWidths);
@@ -925,7 +1017,7 @@ VOID PhTabNewGetItemRectInClient(
 {
     RECT clientRect;
 
-    GetClientRect(Context->WindowHandle, &clientRect);
+    PhGetClientRect(Context->WindowHandle, &clientRect);
 
     *Rect = Item->Rect;
 
@@ -1097,8 +1189,10 @@ VOID PhTabNewSendLayoutNotify(
 
     nm.PageRect = Context->CachedPageRect;
 
-    // Translate to parent client coords
-    if (Context->ParentHandle)
+    // Physical-client fallback rectangles are translated to parent coordinates.
+    // Virtual rectangles remain in the coordinate space supplied to
+    // TCM_ADJUSTRECT.
+    if (!Context->HasVirtualRect && Context->ParentHandle)
     {
         MapWindowRect(Context->WindowHandle, Context->ParentHandle, &nm.PageRect);
     }
@@ -1356,9 +1450,9 @@ HIMAGELIST PhTabNewCreateDragImage(
     Hotspot->x = Point.x - itemRect.left;
     Hotspot->y = Point.y - itemRect.top;
 
-    screenDc = GetDC(Context->WindowHandle);
+    screenDc = PhGetDC(Context->WindowHandle);
     memoryDc = CreateCompatibleDC(screenDc);
-    bitmap = CreateCompatibleBitmap(screenDc, width, height);
+    bitmap = PhCreateDIBSection(screenDc, PHBF_TOPDOWNDIB, width, height, NULL);
     oldBitmap = SelectBitmap(memoryDc, bitmap);
 
     // Render the tab into the bitmap with its client rect mapped to (0, 0).
@@ -1383,7 +1477,7 @@ HIMAGELIST PhTabNewCreateDragImage(
 
     SelectBitmap(memoryDc, oldBitmap);
     DeleteDC(memoryDc);
-    ReleaseDC(Context->WindowHandle, screenDc);
+    PhReleaseDC(Context->WindowHandle, screenDc);
 
     imageList = PhImageListCreate(width, height, ILC_COLOR32, 1, 0);
 
@@ -1569,8 +1663,8 @@ VOID PhTabNewUpdateDrag(
 
         Context->DragTargetIndex = insertIndex;
         Context->DragInsertMarker = marker;
-        InvalidateRect(Context->WindowHandle, NULL, FALSE);
-        UpdateWindow(Context->WindowHandle);
+        PhInvalidateRect(Context->WindowHandle, NULL, FALSE);
+        PhUpdateWindow(Context->WindowHandle);
 
         if (Context->DragImageList)
             PhImageListDragShowNolock(TRUE);
@@ -1647,7 +1741,7 @@ VOID PhTabNewEndDrag(
     }
     else if (!Context->LayoutSuspended)
     {
-        InvalidateRect(Context->WindowHandle, NULL, FALSE);
+        PhInvalidateRect(Context->WindowHandle, NULL, FALSE);
     }
 
     Context->DragSourceIndex = LONG_ERROR;
@@ -1793,6 +1887,27 @@ VOID PhTabNewUpdateCachedResources(
 }
 
 /**
+ * Fills the control background.
+ *
+ * \param Context A pointer to the tab control context.
+ * \param Hdc A handle to a device context.
+ * \param ClientRect A pointer to the client rectangle.
+ */
+VOID PhTabNewFillBackground(
+    _In_ PPH_TABNEW_CONTEXT Context,
+    _In_ HDC Hdc,
+    _In_ PRECT ClientRect
+    )
+{
+    FillRect(Hdc, ClientRect, Context->BackgroundBrush);
+
+    // Parents that place controls directly on the page, rather than in a page
+    // window, see the page area, so it takes the selected tab's color.
+    if (Context->ActiveBrush && !Context->HasVirtualRect && !PhRectEmpty(&Context->CachedPageRect))
+        FillRect(Hdc, &Context->CachedPageRect, Context->ActiveBrush);
+}
+
+/**
  * Paints the text and icon of a tab.
  *
  * \param Context A pointer to the tab control context.
@@ -1813,8 +1928,8 @@ VOID PhTabNewDrawItemContent(
     LONG iconCx = 0, iconCy = 0;
 
     // Skip the icon/text draw for tabs outside the DC's update region.
-    if (!RectVisible(Hdc, ItemRect))
-        return;
+    //if (!RectVisible(Hdc, ItemRect))
+    //    return;
 
     contentRect.left += (LONG)Context->PaddingX;
     contentRect.right -= (LONG)Context->PaddingX;
@@ -1838,6 +1953,7 @@ VOID PhTabNewDrawItemContent(
     {
         SetBkMode(Hdc, TRANSPARENT);
         SetTextColor(Hdc, TextColor);
+
         DrawText(
             Hdc,
             Item->Text->Buffer,
@@ -1846,74 +1962,6 @@ VOID PhTabNewDrawItemContent(
             DT_SINGLELINE | DT_VCENTER | DT_CENTER
             );
     }
-}
-
-VOID PhTabNewDrawPageDivider(
-    _In_ PPH_TABNEW_CONTEXT Context,
-    _In_ HDC Hdc,
-    _In_ PRECT ClientRect,
-    _In_opt_ PRECT SelectedRect
-    )
-{
-    HPEN oldPen;
-    LONG dividerPos = 0;
-    BOOLEAN vertical = (Context->Side == TNS_LEFT || Context->Side == TNS_RIGHT);
-
-    oldPen = SelectPen(Hdc, Context->OutlinePen);
-
-    switch (Context->Side)
-    {
-    case TNS_TOP:
-        dividerPos = (LONG)Context->StripThickness - 1;
-        break;
-    case TNS_BOTTOM:
-        dividerPos = (ClientRect->bottom - ClientRect->top) - (LONG)Context->StripThickness;
-        break;
-    case TNS_LEFT:
-        dividerPos = (LONG)Context->StripThickness - 1;
-        break;
-    case TNS_RIGHT:
-        dividerPos = (ClientRect->right - ClientRect->left) - (LONG)Context->StripThickness;
-        break;
-    }
-
-    if (vertical)
-    {
-        MoveToEx(Hdc, dividerPos, ClientRect->top, NULL);
-        LineTo(Hdc, dividerPos, ClientRect->bottom);
-    }
-    else
-    {
-        MoveToEx(Hdc, ClientRect->left, dividerPos, NULL);
-        LineTo(Hdc, ClientRect->right, dividerPos);
-    }
-
-    if (SelectedRect)
-    {
-        SelectPen(Hdc, Context->ActivePen);
-
-        switch (Context->Side)
-        {
-        case TNS_TOP:
-            MoveToEx(Hdc, SelectedRect->left + 1, SelectedRect->bottom - 1, NULL);
-            LineTo(Hdc, SelectedRect->right - 1, SelectedRect->bottom - 1);
-            break;
-        case TNS_BOTTOM:
-            MoveToEx(Hdc, SelectedRect->left + 1, SelectedRect->top, NULL);
-            LineTo(Hdc, SelectedRect->right - 1, SelectedRect->top);
-            break;
-        case TNS_LEFT:
-            MoveToEx(Hdc, SelectedRect->right - 1, SelectedRect->top + 1, NULL);
-            LineTo(Hdc, SelectedRect->right - 1, SelectedRect->bottom - 1);
-            break;
-        case TNS_RIGHT:
-            MoveToEx(Hdc, SelectedRect->left, SelectedRect->top + 1, NULL);
-            LineTo(Hdc, SelectedRect->left, SelectedRect->bottom - 1);
-            break;
-        }
-    }
-
-    SelectPen(Hdc, oldPen);
 }
 
 /**
@@ -1932,7 +1980,7 @@ VOID PhTabNewPaintWin10(
     COLORREF text = PhTabNewTextColor(Context);
     ULONG i;
 
-    FillRect(Hdc, ClientRect, Context->BackgroundBrush);
+    PhTabNewFillBackground(Context, Hdc, ClientRect);
 
     for (i = 0; i < Context->Items->Count; i++)
     {
@@ -2000,7 +2048,7 @@ VOID PhTabNewPaintWin7(
     LONG selected = Context->SelectedIndex;
     BOOLEAN vertical = (Context->Side == TNS_LEFT || Context->Side == TNS_RIGHT);
 
-    FillRect(Hdc, ClientRect, Context->BackgroundBrush);
+    PhTabNewFillBackground(Context, Hdc, ClientRect);
 
     oldPen = SelectPen(Hdc, Context->OutlinePen);
 
@@ -2217,7 +2265,7 @@ VOID PhTabNewPaintUxTheme(
     // Fill the strip first — the buffered DC is uninitialized memory
     // (renders as black). DrawThemeParentBackground only succeeds when the
     // parent paints its own client area; many of our parents don't.
-    FillRect(Hdc, ClientRect, Context->BackgroundBrush);
+    PhTabNewFillBackground(Context, Hdc, ClientRect);
 
     if (Context->ThemeDark)
     {
@@ -2251,7 +2299,6 @@ VOID PhTabNewPaintUxTheme(
         if (hasSelectedRect)
         {
             FillRect(Hdc, &selectedRect, Context->ActiveBrush);
-            PhTabNewDrawPageDivider(Context, Hdc, ClientRect, &selectedRect);
 
             if (Context->SelectedIndex >= 0 && (ULONG)Context->SelectedIndex < Context->Items->Count)
             {
@@ -2259,10 +2306,6 @@ VOID PhTabNewPaintUxTheme(
 
                 PhTabNewDrawItemContent(Context, Hdc, item, &selectedRect, text);
             }
-        }
-        else
-        {
-            PhTabNewDrawPageDivider(Context, Hdc, ClientRect, NULL);
         }
 
         return;
@@ -2295,7 +2338,6 @@ VOID PhTabNewPaintUxTheme(
             stateId = TIS_NORMAL;
             PhDrawThemeBackground(Context->ThemeHandle, Hdc, TABP_TABITEM, stateId, &itemRect, NULL);
         }
-
 
         PhTabNewDrawItemContent(Context, Hdc, item, &itemRect, text);
     }
@@ -2348,7 +2390,7 @@ VOID PhTabNewPaint(
         RECT focusRect;
 
         PhTabNewGetItemRectInClient(Context, item, &focusRect);
-        InflateRect(&focusRect, -3, -3);
+        PhInflateRect(&focusRect, -3, -3);
 
         if (!PhRectEmpty(&focusRect))
             DrawFocusRect(Hdc, &focusRect);
@@ -2372,6 +2414,120 @@ VOID PhTabNewPaint(
     //}
 
     SelectFont(Hdc, oldFont);
+}
+
+/**
+ * Renders the control into the back buffer and copies an area of it to a device context.
+ *
+ * \param Context A pointer to the tab control context.
+ * \param Hdc A handle to the destination device context.
+ * \param UpdateRect The area to copy, in client coordinates.
+ */
+VOID PhTabNewPaintBuffered(
+    _In_ PPH_TABNEW_CONTEXT Context,
+    _In_ HDC Hdc,
+    _In_ PRECT UpdateRect
+    )
+{
+    RECT clientRect;
+
+    PhGetClientRect(Context->WindowHandle, &clientRect);
+
+    // The buffer only grows (same as TreeNew). Reallocating the DIB on every WM_SIZE
+    // churns during a live resize, and a larger buffer is simply painted partially. (dmex)
+    if (
+        Context->BufferedContextRect.right < clientRect.right ||
+        Context->BufferedContextRect.bottom < clientRect.bottom
+        )
+    {
+        PhTabNewDestroyBufferedContext(Context);
+        Context->BufferedContextRect.left = 0;
+        Context->BufferedContextRect.top = 0;
+        Context->BufferedContextRect.right = max(Context->BufferedContextRect.right, clientRect.right);
+        Context->BufferedContextRect.bottom = max(Context->BufferedContextRect.bottom, clientRect.bottom);
+    }
+
+    if (!Context->BufferedContext)
+        PhTabNewCreateBufferedContext(Context, Hdc);
+
+    if (Context->BufferedContext)
+    {
+        PhTabNewPaint(Context, Context->BufferedContext, &clientRect);
+        BitBlt(
+            Hdc,
+            UpdateRect->left,
+            UpdateRect->top,
+            UpdateRect->right - UpdateRect->left,
+            UpdateRect->bottom - UpdateRect->top,
+            Context->BufferedContext,
+            UpdateRect->left,
+            UpdateRect->top,
+            SRCCOPY
+            );
+    }
+    else
+    {
+        PhTabNewPaint(Context, Hdc, &clientRect);
+    }
+}
+
+VOID PhTabNewOnPaint(
+    _In_ HWND WindowHandle,
+    _In_ PPH_TABNEW_CONTEXT Context
+    )
+{
+    RECT updateRect;
+    HDC hdc;
+    PAINTSTRUCT paintStruct;
+
+    if (GetUpdateRect(WindowHandle, &updateRect, FALSE) && (updateRect.left | updateRect.right | updateRect.top | updateRect.bottom))
+    {
+        if (Context->EnableRedraw <= 0)
+        {
+            HRGN updateRegion;
+
+            // If the region can't be created we fall through and paint normally rather
+            // than discarding the accumulated damage. (dmex)
+            if (updateRegion = PhGetScratchRegion(&Context->UpdateScratchRegion))
+            {
+                GetUpdateRgn(WindowHandle, updateRegion, FALSE);
+
+                if (!Context->SuspendUpdateRegion)
+                    Context->SuspendUpdateRegion = CreateRectRgn(0, 0, 0, 0);
+
+                if (Context->SuspendUpdateRegion)
+                {
+                    CombineRgn(Context->SuspendUpdateRegion, Context->SuspendUpdateRegion, updateRegion, RGN_OR);
+
+                    if (BeginPaint(WindowHandle, &paintStruct))
+                        EndPaint(WindowHandle, &paintStruct);
+                    return;
+                }
+            }
+        }
+
+        if (hdc = BeginPaint(WindowHandle, &paintStruct))
+        {
+            PhTabNewPaintBuffered(Context, hdc, &paintStruct.rcPaint);
+            EndPaint(WindowHandle, &paintStruct);
+        }
+    }
+}
+
+VOID PhTabNewOnPrintClient(
+    _In_ HWND WindowHandle,
+    _In_ PPH_TABNEW_CONTEXT Context,
+    _In_ HDC Hdc,
+    _In_ ULONG Flags
+    )
+{
+    RECT clientRect;
+
+    UNREFERENCED_PARAMETER(WindowHandle);
+    UNREFERENCED_PARAMETER(Flags);
+
+    PhGetClientRect(WindowHandle, &clientRect);
+    PhTabNewPaint(Context, Hdc, &clientRect);
 }
 
 static PPH_STRING PhpTabNewSaveLayout(
@@ -2490,7 +2646,7 @@ static BOOLEAN PhpTabNewRestoreLayout(
     {
         PhTabNewLayout(TabContext, NULL);
         PhTabNewSendLayoutNotify(TabContext);
-        InvalidateRect(TabContext->WindowHandle, NULL, TRUE);
+        PhInvalidateRect(TabContext->WindowHandle, NULL, FALSE);
     }
 
     return changed;
@@ -2604,7 +2760,7 @@ VOID PhpTabNewSelectPage(
     _In_ PPH_TABNEW_PAGE Page
     )
 {
-    //PhTabNew_SetCurSel(TabControl, Page->Index);
+    PhTabNew_SetCurSel(TabContext->WindowHandle, Page->Index);
 }
 
 /**
@@ -2648,6 +2804,7 @@ PPH_TABNEW_PAGE PhpTabNewGetCurrentPage(
     LONG index;
 
     index = TabContext->SelectedIndex;
+
     if (index < 0 || (ULONG)index >= TabContext->Items->Count)
         return NULL;
 
@@ -2686,9 +2843,12 @@ LRESULT PhTabNewOnUserMessage(
     case PHTNM_SETCURSEL:
         {
             LONG oldSel = Context->SelectedIndex;
+
             PhTabNewSetSelection(Context, (LONG)WParam, TRUE);
+
             return (LRESULT)oldSel;
         }
+        break;
     case PHTNM_GETCURSEL:
         return (LRESULT)Context->SelectedIndex;
     case PHTNM_SETITEMTEXT:
@@ -2719,6 +2879,7 @@ LRESULT PhTabNewOnUserMessage(
             item = Context->Items->Items[idx];
             return (LRESULT)item->Param;
         }
+        break;
     case PHTNM_SETITEMPARAM:
         {
             LONG idx = (LONG)WParam;
@@ -2744,7 +2905,7 @@ LRESULT PhTabNewOnUserMessage(
 
             *outRect = Context->CachedPageRect;
 
-            if (Context->ParentHandle)
+            if (!Context->HasVirtualRect && Context->ParentHandle)
             {
                 MapWindowPoints(WindowHandle, Context->ParentHandle, (POINT*)outRect, 2);
             }
@@ -2763,7 +2924,6 @@ LRESULT PhTabNewOnUserMessage(
             PhTabNewFlushLayout(Context, TRUE, TRUE);
         }
         return TRUE;
-
     case PHTNM_GETSKIN:
         return (LRESULT)Context->Skin;
     case PHTNM_SETSIDE:
@@ -2838,7 +2998,7 @@ LRESULT PhTabNewOnUserMessage(
             item = Context->Items->Items[idx];
 
             PhTabNewGetItemRectInClient(Context, item, &itemRect);
-            InvalidateRect(WindowHandle, &itemRect, FALSE);
+            PhInvalidateRect(WindowHandle, &itemRect, FALSE);
         }
         return 0;
     case PHTNM_SETTHEMEDARK:
@@ -2846,7 +3006,7 @@ LRESULT PhTabNewOnUserMessage(
             Context->ThemeDark = !!WParam;
 
             PhTabNewUpdateCachedResources(Context);
-            InvalidateRect(WindowHandle, NULL, TRUE);
+            PhInvalidateRect(WindowHandle, NULL, FALSE);
         }
         return 0;
     case PHTNM_SETCALLBACK:
@@ -2919,10 +3079,11 @@ LRESULT PhTabNewOnUserMessage(
             PhpTabNewSelectPage(Context, page);
         }
         return 0;
+    case PHTNM_GETFLAGS:
+        return (LRESULT)Context->TabFlags;
     case PHTNM_SETFLAGS:
         {
-            ULONG oldFlags = Context->TabFlags;
-
+            LONG oldFlags = Context->TabFlags;
             Context->TabFlags = (ULONG)WParam;
 
             PhTabNewUpdateMetrics(Context);
@@ -2933,6 +3094,7 @@ LRESULT PhTabNewOnUserMessage(
 
             return (LRESULT)oldFlags;
         }
+        break;
     case TCM_GETCURSEL:
         return (LRESULT)Context->SelectedIndex;
     case TCM_SETCURSEL:
@@ -2941,6 +3103,7 @@ LRESULT PhTabNewOnUserMessage(
             PhTabNewSetSelection(Context, (LONG)WParam, FALSE);
             return (LRESULT)old;
         }
+        break;
     case TCM_GETITEMCOUNT:
         return (LRESULT)Context->Items->Count;
     case TCM_DELETEITEM:
@@ -2974,6 +3137,16 @@ LRESULT PhTabNewOnUserMessage(
                 return 0;
             }
 
+            // Match the native tab control contract while retaining the full
+            // logical rectangle privately. The physical TabNew window can then
+            // contain only the tab strip.
+            if (!(BOOL)WParam)
+            {
+                Context->VirtualRect = *rc;
+                Context->HasVirtualRect = TRUE;
+                Context->LayoutDirty = TRUE;
+            }
+
             if (Context->LayoutDirty)
             {
                 PhTabNewLayout(Context, NULL);
@@ -3000,22 +3173,10 @@ LRESULT PhTabNewOnUserMessage(
             }
             else
             {
-                switch (Context->Side)
-                {
-                case TNS_TOP:    
-                    rc->top += (LONG)Context->StripThickness; 
-                    break;
-                case TNS_BOTTOM: 
-                    rc->bottom -= (LONG)Context->StripThickness; 
-                    break;
-                case TNS_LEFT:   
-                    rc->left += (LONG)Context->StripThickness; 
-                    break;
-                case TNS_RIGHT:  
-                    rc->right -= (LONG)Context->StripThickness; 
-                    break;
-                }
+                *rc = Context->CachedPageRect;
             }
+
+            PhInvalidateRect(Context->WindowHandle, NULL, FALSE);
         }
         return 0;
     case TCM_GETITEMRECT:
@@ -3139,36 +3300,13 @@ LRESULT CALLBACK PhTabNewWndProc(
         return TRUE;
     case WM_PAINT:
         {
-            PAINTSTRUCT ps;
-            RECT clientRect;
-            HDC hdc;
-            PH_BUFFERED_PAINT paintBuffer;
-            HDC bufferDc;
-
-            hdc = BeginPaint(WindowHandle, &ps);
-            if (!hdc) break;
-
-            if (PhRectEmpty(&ps.rcPaint))
-            {
-                EndPaint(WindowHandle, &ps);
-                break;
-            }
-
-            GetClientRect(WindowHandle, &clientRect);
-
-            // Buffer only the invalidated region; PhTabNewPaint still lays out using the
-            // full client rect (window coordinates) and is clipped to the rcPaint buffer.
-            if (PhBeginBufferedPaint(hdc, &ps.rcPaint, &paintBuffer, &bufferDc))
-            {
-                PhTabNewPaint(context, bufferDc, &clientRect);
-                PhEndBufferedPaint(&paintBuffer, TRUE);
-            }
-            else
-            {
-                PhTabNewPaint(context, hdc, &clientRect);
-            }
-
-            EndPaint(WindowHandle, &ps);
+            PhTabNewOnPaint(WindowHandle, context);
+        }
+        return 0;
+    case WM_PRINTCLIENT:
+        {
+            if (!context->LayoutSuspended)
+                PhTabNewOnPrintClient(WindowHandle, context, (HDC)wParam, (ULONG)lParam);
         }
         return 0;
     case WM_SIZE:
@@ -3176,22 +3314,22 @@ LRESULT CALLBACK PhTabNewWndProc(
             context->LayoutDirty = TRUE;
 
             if (wParam != SIZE_MINIMIZED)
-                PhTabNewFlushLayout(context, TRUE, FALSE);
+                PhTabNewFlushLayout(context, !context->HasVirtualRect, FALSE);
         }
         break;
     case WM_SETFOCUS:
         context->HasFocus = TRUE;
-        InvalidateRect(WindowHandle, NULL, FALSE);
+        PhInvalidateRect(WindowHandle, NULL, FALSE);
         break;
     case WM_KILLFOCUS:
         context->HasFocus = FALSE;
-        InvalidateRect(WindowHandle, NULL, FALSE);
+        PhInvalidateRect(WindowHandle, NULL, FALSE);
         break;
     case WM_UPDATEUISTATE:
         {
             LRESULT result = DefWindowProc(WindowHandle, WindowMessage, wParam, lParam);
 
-            InvalidateRect(WindowHandle, NULL, FALSE);
+            PhInvalidateRect(WindowHandle, NULL, FALSE);
             return result;
         }
         break;
@@ -3231,15 +3369,24 @@ LRESULT CALLBACK PhTabNewWndProc(
                 BOOLEAN wasSuspended = !!context->LayoutSuspended;
 
                 context->LayoutSuspended = FALSE;
+                context->EnableRedraw = 1;
 
                 if (wasSuspended && context->LayoutDirty)
                 {
                     PhTabNewFlushLayout(context, TRUE, TRUE);
                 }
+
+                if (context->SuspendUpdateRegion)
+                {
+                    InvalidateRgn(WindowHandle, context->SuspendUpdateRegion, FALSE);
+                    DeleteRgn(context->SuspendUpdateRegion);
+                    context->SuspendUpdateRegion = NULL;
+                }
             }
             else
             {
                 context->LayoutSuspended = TRUE;
+                context->EnableRedraw = 0;
             }
 
             return result;
@@ -3265,7 +3412,7 @@ LRESULT CALLBACK PhTabNewWndProc(
 
             if (oldHot != hit)
             {
-                InvalidateRect(WindowHandle, NULL, FALSE);
+                PhInvalidateRect(WindowHandle, NULL, FALSE);
             }
 
             if (!context->TrackingMouse)
@@ -3286,7 +3433,7 @@ LRESULT CALLBACK PhTabNewWndProc(
             if (context->HotIndex != LONG_ERROR)
             {
                 context->HotIndex = LONG_ERROR;
-                InvalidateRect(WindowHandle, NULL, FALSE);
+                PhInvalidateRect(WindowHandle, NULL, FALSE);
             }
         }
         break;
@@ -3344,7 +3491,7 @@ LRESULT CALLBACK PhTabNewWndProc(
 
             if (hit >= 0 && (LONG)hit == context->HotIndex)
             {
-                InvalidateRect(WindowHandle, NULL, FALSE);
+                PhInvalidateRect(WindowHandle, NULL, FALSE);
             }
         }
         break;
@@ -3369,7 +3516,9 @@ LRESULT CALLBACK PhTabNewWndProc(
                 switch (message->wParam)
                 {
                 case VK_TAB:
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    // Next tab: Ctrl + Tab
+                    // Previous tab: Ctrl + Shift + Tab
+                    if (PhGetKeyState(VK_CONTROL))
                         return DLGC_WANTMESSAGE;
                     break;
                 case VK_HOME:
@@ -3403,12 +3552,13 @@ LRESULT CALLBACK PhTabNewWndProc(
             switch (wParam)
             {
             case VK_TAB:
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     handled = TRUE;
 
-                    if (GetKeyState(VK_SHIFT) < 0)
+                    if (PhGetKeyState(VK_SHIFT))
                     {
+                        // Previous tab: Ctrl + Shift + Tab
                         if (newIndex > 0)
                             newIndex--;
                         else
@@ -3416,6 +3566,7 @@ LRESULT CALLBACK PhTabNewWndProc(
                     }
                     else
                     {
+                        // Next tab: Ctrl + Tab
                         if (newIndex >= 0 && newIndex < count - 1)
                             newIndex++;
                         else

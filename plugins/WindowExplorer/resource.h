@@ -13,6 +13,7 @@
 #define IDD_WNDPROPSTORAGE              106
 #define IDD_WNDPREVIEW                  107
 #define IDD_WNDPROPEDIT                 112
+#define IDD_WNDDPI                      114
 #define IDC_LIST                        1001
 #define IDC_REFRESH                     1002
 #define IDC_FINDWINDOW                  1003
@@ -26,6 +27,8 @@
 #define IDC_WINDOWINFO                  1036
 #define IDC_NAME                        1044
 #define IDC_VALUE                       1230
+#define IDC_DPISLIDER                   1038
+#define IDC_DPITEXT                     1039
 #define ID_WINDOW_GOTOPROCESS           40000
 #define ID_WINDOW_GOTOTHREAD            40001
 #define ID_WINDOW_COPY                  40002
@@ -57,6 +60,8 @@
 #define ID_WINDOW_OPTIONS_ENUM_NONVISIBLE 40032
 #define ID_WINDOW_OPTIONS_HIGHLIGHT_MESSAGEONLY 40033
 #define ID_WINDOW_OPTIONS_FIND_SNAPSHOT 40038
+#define ID_WINDOW_OPTIONS_HIGHLIGHT_DEFAULTIME 40039
+#define ID_WINDOW_OPTIONS_HIGHLIGHT_DEFAULTIME_COLOR 40040
 #define ID_VIEW_MODE_PARENTCHILD        40034
 #define ID_VIEW_MODE_ZORDER             40035
 #define ID_VIEW_MODE_OWNER              40036
@@ -67,7 +72,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        114
-#define _APS_NEXT_COMMAND_VALUE         40039
+#define _APS_NEXT_COMMAND_VALUE         40041
 #define _APS_NEXT_CONTROL_VALUE         1037
 #define _APS_NEXT_SYMED_VALUE           107
 #endif

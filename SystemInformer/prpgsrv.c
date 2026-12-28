@@ -87,10 +87,13 @@ INT_PTR CALLBACK PhpProcessServicesDlgProc(
                 );
             SendMessage(serviceListHandle, WM_PH_SET_LIST_VIEW_SETTINGS, 0, (LPARAM)SETTING_PROCESS_SERVICE_LIST_VIEW_COLUMNS);
             ShowWindow(serviceListHandle, SW_SHOW);
+            PhUpdateWindow(serviceListHandle);
 
             propPageContext->Context = serviceListHandle;
 
             PhInitializeWindowTheme(hwndDlg, PhEnableThemeSupport);
+
+            PhSetDialogFocus(hwndDlg, serviceListHandle);
         }
         break;
     case WM_SHOWWINDOW:

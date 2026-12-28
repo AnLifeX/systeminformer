@@ -38,7 +38,7 @@ HRESULT CALLBACK CheckForUpdatesCallbackProc(
         break;
     case TDN_BUTTON_CLICKED:
         {
-            if ((INT)wParam == IDOK)
+            if ((LONG)wParam == IDOK)
             {
                 ShowCheckingForUpdatesDialog(context);
                 return S_FALSE;
@@ -49,7 +49,7 @@ HRESULT CALLBACK CheckForUpdatesCallbackProc(
         {
             PH_RELEASE_CHANNEL channel;
 
-            switch ((INT)wParam)
+            switch ((LONG)wParam)
             {
             default:
             case IDOK:
@@ -60,12 +60,14 @@ HRESULT CALLBACK CheckForUpdatesCallbackProc(
                 break;
             }
 
-            if (PhGetBuildReleaseChannel() != channel)
+            if (context->Channel != channel)
             {
                 context->Channel = channel;
-                context->SwitchingChannel = TRUE;
-                PhSetIntegerSetting(SETTING_RELEASE_CHANNEL, channel);
+                context->HaveData = FALSE; // drop update data cached for the previous channel
             }
+
+            context->SwitchingChannel = (PhGetBuildReleaseChannel() != channel);
+            PhSetIntegerSetting(SETTING_RELEASE_CHANNEL, channel);
         }
         break;
     }

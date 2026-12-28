@@ -70,21 +70,35 @@ VOID PhSaveSettingsColumnList(
     )
 {
     ULONG index;
+    ULONG serializedCount = 0;
     PPH_STRING settingsString;
     PH_STRING_BUILDER stringBuilder;
 
     PhInitializeStringBuilder(&stringBuilder, 100);
+
+    for (index = 0; index < ColumnSetList->Count; index++)
+    {
+        PPH_COLUMN_SET_ENTRY entry = ColumnSetList->Items[index];
+
+        if (!PhIsNullOrEmptyString(entry->Name) &&
+            PhFindCharInStringRef(&entry->Name->sr, L'-', FALSE) == SIZE_MAX)
+        {
+            serializedCount++;
+        }
+    }
+
     PhAppendFormatStringBuilder(
         &stringBuilder,
         L"%lu-",
-        ColumnSetList->Count
+        serializedCount
         );
 
     for (index = 0; index < ColumnSetList->Count; index++)
     {
         PPH_COLUMN_SET_ENTRY entry = ColumnSetList->Items[index];
 
-        if (PhIsNullOrEmptyString(entry->Name))
+        if (PhIsNullOrEmptyString(entry->Name) ||
+            PhFindCharInStringRef(&entry->Name->sr, L'-', FALSE) != SIZE_MAX)
             continue;
 
         PhAppendFormatStringBuilder(
@@ -248,6 +262,7 @@ typedef struct _PH_COLUMNSET_DIALOG_CONTEXT
     HWND MoveUpButtonHandle;
     HWND MoveDownButtonHandle;
     HWND RemoveButtonHandle;
+    HFONT WindowFont;
     PPH_STRING SettingName;
     PPH_LIST ColumnSetList;
     BOOLEAN LabelEditActive;
@@ -286,14 +301,14 @@ VOID PhpMoveListViewItem(
     WCHAR buffer2[MAX_PATH];
 
     item1.mask = LVIF_TEXT | LVIF_PARAM | LVIF_STATE;
-    item1.stateMask = (UINT)-1;
+    item1.stateMask = UINT_MAX;
     item1.iItem = ItemIndex1;
     item1.iSubItem = 0;
     item1.cchTextMax = sizeof(buffer1);
     item1.pszText = buffer1;
 
     item2.mask = LVIF_TEXT | LVIF_PARAM | LVIF_STATE;
-    item2.stateMask = (UINT)-1;
+    item2.stateMask = UINT_MAX;
     item2.iItem = ItemIndex2;
     item2.iSubItem = 0;
     item2.cchTextMax = sizeof(buffer2);
@@ -382,7 +397,10 @@ INT_PTR CALLBACK PhpColumnSetEditorDlgProc(
             PhCenterWindow(hwndDlg, GetParent(hwndDlg));
 
             PhSetListViewStyle(context->ListViewHandle, FALSE, TRUE);
+            context->WindowFont = PhCreateTreeWindowFont(PhGetWindowDpi(hwndDlg));
+
             PhSetControlTheme(context->ListViewHandle, L"explorer");
+            SetWindowFont(context->ListViewHandle, context->WindowFont, FALSE);
             PhAddListViewColumn(context->ListViewHandle, 0, 0, 0, LVCFMT_LEFT, 250, L"Name");
             PhSetExtendedListView(context->ListViewHandle);
 
@@ -409,7 +427,18 @@ INT_PTR CALLBACK PhpColumnSetEditorDlgProc(
 
             PhDeleteColumnSetList(context->ColumnSetList);
 
+            if (context->WindowFont)
+                DeleteFont(context->WindowFont);
+
             PhFree(context);
+        }
+        break;
+    case WM_DPICHANGED:
+        {
+            HFONT windowFont;
+
+            if (windowFont = PhCreateTreeWindowFont(LOWORD(wParam)))
+                PhSwapReferenceFont(&context->WindowFont, context->ListViewHandle, windowFont, TRUE);
         }
         break;
     case WM_COMMAND:
@@ -544,7 +573,7 @@ INT_PTR CALLBACK PhpColumnSetEditorDlgProc(
                     lvItemIndex = PhFindListViewItemByFlags(context->ListViewHandle, INT_ERROR, LVNI_SELECTED);
                     count = ListView_GetItemCount(context->ListViewHandle);
 
-                    if (count == 0 || index == -1 || lvItemIndex == -1)
+                    if (count == 0 || index == INT_ERROR || lvItemIndex == INT_ERROR)
                     {
                         Button_Enable(context->RenameButtonHandle, FALSE);
                         Button_Enable(context->MoveUpButtonHandle, FALSE);
@@ -591,7 +620,7 @@ INT_PTR CALLBACK PhpColumnSetEditorDlgProc(
                 {
                     LV_DISPINFO* lvinfo = (LV_DISPINFO*)lParam;
 
-                    if (lvinfo->item.iItem != -1 && lvinfo->item.pszText)
+                    if (lvinfo->item.iItem != INT_ERROR && lvinfo->item.pszText)
                     {
                         BOOLEAN found = FALSE;
                         PPH_COLUMN_SET_ENTRY entry;
@@ -612,7 +641,7 @@ INT_PTR CALLBACK PhpColumnSetEditorDlgProc(
                         {
                             index = PhFindItemList(context->ColumnSetList, entry);
 
-                            if (index != -1)
+                            if (index != ULONG_MAX)
                             {
                                 PhMoveReference(&entry->Name, PhCreateString(lvinfo->item.pszText));
                                 ListView_SetItemText(context->ListViewHandle, lvinfo->item.iItem, 0, lvinfo->item.pszText);

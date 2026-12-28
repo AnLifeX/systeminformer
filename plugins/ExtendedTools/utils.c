@@ -162,6 +162,24 @@ VOID EtFormatDouble(
     }
 }
 
+/**
+ * Converts a per-update-period value into a per-second rate.
+ *
+ * \param ValuePerPeriod The value accumulated during the last provider run.
+ * \return The per-second rate, or 0 when the elapsed time is unknown.
+ */
+ULONG64 EtCalculateRate(
+    _In_ ULONG64 ValuePerPeriod
+    )
+{
+    ULONG64 number;
+
+    if (!PhMultiplyDivide128(ValuePerPeriod, 1000, EtRateIntervalMs, 0, &number))
+        return 0;
+
+    return number;
+}
+
 VOID EtFormatRate(
     _In_ ULONG64 ValuePerPeriod,
     _In_ PET_PROCESS_BLOCK Block,
@@ -170,9 +188,7 @@ VOID EtFormatRate(
 {
     ULONG64 number;
 
-    number = ValuePerPeriod;
-    number *= 1000;
-    number /= EtUpdateInterval;
+    number = EtCalculateRate(ValuePerPeriod);
 
     if (number != 0)
     {
@@ -197,9 +213,7 @@ VOID EtFormatNetworkRate(
 {
     ULONG64 number;
 
-    number = ValuePerPeriod;
-    number *= 1000;
-    number /= EtUpdateInterval;
+    number = EtCalculateRate(ValuePerPeriod);
 
     if (number != 0)
     {
@@ -293,7 +307,7 @@ NTSTATUS EtpQueryAdapterPropertyString(
     regInfo->QueryFlags.TranslatePath = 1;
     regInfo->ValueType = REG_MULTI_SZ;
 
-    memcpy(regInfo->ValueName, PropertyName->Buffer, PropertyName->Length);
+    RtlCopyMemory(regInfo->ValueName, PropertyName->Buffer, PropertyName->Length);
 
     if (!NT_SUCCESS(status = EtQueryAdapterInformation(
         AdapterHandle,
@@ -347,7 +361,7 @@ NTSTATUS EtpQueryAdapterProperty(
     queryBuffer->QueryType = D3DDDI_QUERYREGISTRY_ADAPTERKEY;
     queryBuffer->QueryFlags.TranslatePath = 1;
     queryBuffer->ValueType = REG_MULTI_SZ;
-    memcpy(queryBuffer->ValueName, PropertyName->Buffer, PropertyName->Length);
+    RtlCopyMemory(queryBuffer->ValueName, PropertyName->Buffer, PropertyName->Length);
 
     status = EtQueryAdapterInformation(
         AdapterHandle,
@@ -529,6 +543,22 @@ static PPH_STRING EtpFormatDeviceProperty(
 
             return PhCreateStringEx((PWCHAR)Property->Buffer, length);
         }
+    case DEVPROP_TYPE_STRING_INDIRECT:
+        {
+            // Display adapter names (DEVPKEY_NAME/DEVPKEY_Device_DeviceDesc) are commonly
+            // returned by DevQuery as indirect strings (e.g. "@oem4.inf,%nvidia...%;NVIDIA
+            // GeForce RTX 3060"). Resolve them rather than discarding, otherwise callers fall
+            // back to the "GPU N" placeholder. (dmex)
+            PH_STRINGREF string;
+
+            if (Property->BufferSize < sizeof(UNICODE_NULL))
+                return NULL;
+
+            string.Buffer = (PWSTR)Property->Buffer;
+            string.Length = Property->BufferSize - sizeof(UNICODE_NULL);
+
+            return PhLoadIndirectString(&string);
+        }
     case DEVPROP_TYPE_FILETIME:
         {
             PFILETIME fileTime;
@@ -664,7 +694,7 @@ BOOLEAN EtQueryDeviceProperties(
     if (HR_FAILED(PhDevGetObjectProperties(
         DevObjectTypeDevice,
         PhGetString(instanceIdString),
-        DevQueryFlagLocalize,
+        DevQueryFlagNone,
         RTL_NUMBER_OF(deviceProperties),
         deviceProperties,
         &devicePropertyCount,
@@ -1269,7 +1299,7 @@ PPH_LIST EtInitializeGraphicsAdapters(
         deviceProperties[0].Key = DEVPKEY_Device_InstanceId;
         deviceProperties[0].Store = DEVPROP_STORE_SYSTEM;
 
-        memset(&deviceFilterCompoundProp, 0, sizeof(deviceFilterCompoundProp));
+        memset(&deviceFilterCompoundProp, 0, sizeof(DEVPROPCOMPKEY));
         deviceFilterCompoundProp.Key = DEVPKEY_DeviceInterface_ClassGuid;
         deviceFilterCompoundProp.Store = DEVPROP_STORE_SYSTEM;
 

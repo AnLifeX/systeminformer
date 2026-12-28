@@ -16,7 +16,7 @@
 EXTERN_C_START
 
 extern PPH_OBJECT_TYPE PhSymbolProviderType;
-extern PH_CALLBACK PhSymbolEventCallback;
+PHLIBAPI extern PH_CALLBACK PhSymbolEventCallback;
 
 #define PH_MAX_SYMBOL_NAME_LEN MAX_SYM_NAME
 
@@ -231,29 +231,37 @@ typedef struct _tagSTACKFRAME64 *LPSTACKFRAME64;
 typedef struct _tagSTACKFRAME_EX* LPSTACKFRAME_EX;
 typedef struct _tagADDRESS64 *LPADDRESS64;
 
-typedef BOOL (__stdcall *PREAD_PROCESS_MEMORY_ROUTINE64)(
-    _In_ HANDLE hProcess,
-    _In_ ULONG64 qwBaseAddress,
-    _Out_writes_bytes_(nSize) PVOID lpBuffer,
-    _In_ ULONG nSize,
-    _Out_ PULONG lpNumberOfBytesRead
+typedef _Function_class_(READ_PROCESS_MEMORY_ROUTINE64)
+BOOL __stdcall READ_PROCESS_MEMORY_ROUTINE64(
+    _In_ HANDLE ProcessHandle,
+    _In_ ULONG64 BaseAddress,
+    _Out_writes_bytes_(Size) PVOID Buffer,
+    _In_ ULONG Size,
+    _Out_ PULONG NumberOfBytesRead
     );
+typedef READ_PROCESS_MEMORY_ROUTINE64* PREAD_PROCESS_MEMORY_ROUTINE64;
 
-typedef PVOID (__stdcall *PFUNCTION_TABLE_ACCESS_ROUTINE64)(
+typedef _Function_class_(FUNCTION_TABLE_ACCESS_ROUTINE64)
+PVOID __stdcall FUNCTION_TABLE_ACCESS_ROUTINE64(
     _In_ HANDLE ahProcess,
-    _In_ ULONG64 AddrBase
+    _In_ ULONG64 ControlPc
     );
+typedef FUNCTION_TABLE_ACCESS_ROUTINE64* PFUNCTION_TABLE_ACCESS_ROUTINE64;
 
-typedef ULONG64 (__stdcall *PGET_MODULE_BASE_ROUTINE64)(
-    _In_ HANDLE hProcess,
+typedef _Function_class_(GET_MODULE_BASE_ROUTINE64)
+ULONG64 __stdcall GET_MODULE_BASE_ROUTINE64(
+    _In_ HANDLE ProcessHandle,
     _In_ ULONG64 Address
     );
+typedef GET_MODULE_BASE_ROUTINE64* PGET_MODULE_BASE_ROUTINE64;
 
-typedef ULONG64 (__stdcall *PTRANSLATE_ADDRESS_ROUTINE64)(
-    _In_ HANDLE hProcess,
+typedef _Function_class_(TRANSLATE_ADDRESS_ROUTINE64)
+ULONG64 __stdcall TRANSLATE_ADDRESS_ROUTINE64(
+    _In_ HANDLE ProcessHandle,
     _In_ HANDLE hThread,
     _In_ LPADDRESS64 lpaddr
     );
+typedef TRANSLATE_ADDRESS_ROUTINE64* PTRANSLATE_ADDRESS_ROUTINE64;
 
 typedef enum _MINIDUMP_TYPE MINIDUMP_TYPE;
 typedef struct _MINIDUMP_EXCEPTION_INFORMATION *PMINIDUMP_EXCEPTION_INFORMATION;
@@ -295,6 +303,7 @@ PhWriteMiniDumpProcess(
 
 #define PH_THREAD_STACK_FRAME_KERNEL           0x0001
 #define PH_THREAD_STACK_FRAME_FPO_DATA_PRESENT 0x0002
+#define PH_THREAD_STACK_FRAME_CONTEXT_PRESENT  0x0004
 
 /** Contains information about a thread stack frame. */
 typedef struct _PH_THREAD_STACK_FRAME
@@ -308,11 +317,20 @@ typedef struct _PH_THREAD_STACK_FRAME
     USHORT Machine;
     USHORT Flags;
     ULONG InlineFrameContext;
+    // Unwound register context for this frame (CONTEXT, WOW64_CONTEXT, ARM_NT_CONTEXT or
+    // ARM64EC_NT_CONTEXT depending on Machine). Only valid for the duration of the callback.
+    PVOID ContextRecord;
 } PH_THREAD_STACK_FRAME, *PPH_THREAD_STACK_FRAME;
 
 #define PH_WALK_USER_STACK 0x1
 #define PH_WALK_USER_WOW64_STACK 0x2
 #define PH_WALK_KERNEL_STACK 0x10
+// When set, PhWalkThreadStack will avoid registering/loading symbols via the
+// supplied symbol provider. The returned PH_THREAD_STACK_FRAME records contain
+// the raw frame information only; the caller is responsible for resolving
+// symbol names, file names and line numbers in a later pass (typically on a
+// background thread) to avoid blocking on PDB downloads. (dmex)
+#define PH_WALK_NO_SYMBOL_LOOKUP 0x100
 
 /**
  * A callback function passed to PhWalkThreadStack() and called for each stack frame.
@@ -379,11 +397,13 @@ typedef struct _PH_SYMBOL_INFO
     ULONG Tag;         // pdb classification
 } PH_SYMBOL_INFO, *PPH_SYMBOL_INFO;
 
-typedef BOOLEAN (NTAPI* PPH_ENUMERATE_SYMBOLS_CALLBACK)(
+typedef _Function_class_(PH_ENUMERATE_SYMBOLS_CALLBACK)
+BOOLEAN NTAPI PH_ENUMERATE_SYMBOLS_CALLBACK(
     _In_ PPH_SYMBOL_INFO SymbolInfo,
     _In_ ULONG SymbolSize,
     _In_opt_ PVOID UserContext
     );
+typedef PH_ENUMERATE_SYMBOLS_CALLBACK* PPH_ENUMERATE_SYMBOLS_CALLBACK;
 
 PHLIBAPI
 BOOLEAN
@@ -536,6 +556,28 @@ BOOLEAN PhGetDiaSymbolInformation(
     _Out_ PPH_DIA_SYMBOL_INFORMATION SymbolInformation
     );
 
+_Success_(return)
+BOOLEAN PhGetSymbolProviderSourceLink(
+    _In_ PPH_SYMBOL_PROVIDER SymbolProvider,
+    _In_ PVOID BaseOfDll,
+    _Out_ PPH_BYTES* SourceLink
+    );
+
+_Success_(return)
+BOOLEAN PhResolveSourceLinkUrl(
+    _In_ PPH_BYTES SourceLink,
+    _In_ PCPH_STRINGREF LocalPath,
+    _In_ ULONG LineNumber,
+    _Out_ PPH_STRING* Url
+    );
+
+_Success_(return)
+BOOLEAN PhGetSourceLinkUrlFromAddress(
+    _In_ PPH_SYMBOL_PROVIDER SymbolProvider,
+    _In_ PVOID Address,
+    _Out_ PPH_STRING* Url
+    );
+
 PHLIBAPI
 VOID
 NTAPI
@@ -567,6 +609,27 @@ EXTERN_C PPH_STRING PhGetStacktraceSymbolFromAddress(
 
 EXTERN_C PPH_STRING PhGetObjectTypeStacktraceToString(
     _In_ PVOID Object
+    );
+
+typedef struct _PH_SYMBOL_NODE
+{
+    ULONG Index;
+    ULONG64 Offset;
+    PPH_STRING Name;
+    PPH_STRING Value;
+    PPH_LIST Children;
+} PH_SYMBOL_NODE, *PPH_SYMBOL_NODE;
+
+EXTERN_C PPH_LIST PhSymbolsForAddress(
+    _In_ PCWSTR TypeName,
+    _In_ PVOID Address,
+    _In_ HANDLE ProcessId,
+    _In_opt_ PCWSTR SearchPath,
+    _Out_opt_ PPH_STRING* ErrorText
+    );
+
+EXTERN_C VOID PhFreeSymbolNodeList(
+    _In_opt_ PPH_LIST List
     );
 
 EXTERN_C_END

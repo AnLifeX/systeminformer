@@ -202,6 +202,26 @@ class LocalizationCliTests(unittest.TestCase):
             'CAPTION "常规"\nPUSHBUTTON "关闭",IDOK\n',
         )
 
+    def test_audit_handles_quote_character_literals_and_list_groups(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        self.addCleanup(sys.path.pop, 0)
+        import localize
+
+        text = "\n".join(
+            (
+                "if (wcschr(String, L'\"') || c == '\\\"')",
+                '    PhShowError(hwnd, L"%s", L"The name contains a quotation mark.");',
+                'PhAddListViewGroup(list, 1, L"Tamper protection");',
+                'PhAddListViewGroupItem(list, 1, MAXINT, L"App identity", NULL);',
+                'PhListView_AddGroupItem(context, 1, 2, L"Disk energy", NULL);',
+            )
+        )
+        found = [c.text for c in localize.extract_c_candidates("demo.c", text)]
+        self.assertEqual(
+            found,
+            ["The name contains a quotation mark.", "Tamper protection", "App identity", "Disk energy"],
+        )
+
     def test_audit_reports_uncovered_ui_sinks_and_ignores_covered_text(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

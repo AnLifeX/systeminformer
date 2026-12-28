@@ -19,7 +19,7 @@
 
 ## 当前状态
 
-- 唯一维护和发布分支：`zh-CN`；官方上游通过 CI 直接从 `winsiderss/systeminformer` 获取。
+- 维护和发布分支：`zh-CN`；`upstream` 是官方 `winsiderss/systeminformer` `master` 的自动镜像，不在其上提交。
 - 当前已覆盖主窗口、常用菜单和对话框、进程/服务/网络列，以及部分内置插件。
 - 汉化仍未覆盖全部深层页面，后续会根据实测逐步补充。
 - `[build]` 测试构建只提供便携 ZIP；手动运行发布工作流时同时提供便携包和安装程序。未配置代码签名证书时，Windows SmartScreen 可能提示未知发布者。
@@ -99,7 +99,7 @@ C:\ProgramData\Microsoft\Windows\Start Menu\Programs\System Informer.lnk
 
 1. 提交信息包含区分大小写的 `[build]`：只构建便携 ZIP，并上传保留 1 天的 Artifact；
 2. 在 Actions 中手动运行 `zh-CN build`：用于发布你自己的汉化改动；
-3. 上游出现新的正式版本 Tag 且同步检查通过：自动将上游 Tag 合并到 `zh-CN`，再自动构建并发布。
+3. 定时同步把上游新提交合并进 `zh-CN` 且检查通过：合并提交带 `[release]`，自动构建并发布。
 
 示例：
 
@@ -112,13 +112,39 @@ git push origin zh-CN
 `zh-CN build`；不需要手工填写 Tag，工作流会读取安装程序的实际四段版本号并自动创建同名 Tag，
 例如 `zh-cn-v4.0.26242.1512`。工作流还会拒绝从未包含最新官方 Tag 的旧 `zh-CN` 提交发布。
 
-每天会检查一次官方 `winsiderss/systeminformer` 的 `master`。普通上游提交只进入兼容性检查，
-不会发布；当官方最新正式 Tag 发生变化时，工作流会从当前 `zh-CN` 创建候选合并，运行完整汉化检查。
-检查通过后才会自动合并到 `zh-CN`，并由 `zh-CN build` 自动创建 Tag 和发布 Release；检查失败则不修改
-正式分支，也不会发布，下一次任务会继续重试。`automation/upstream-check` 只保存检查状态，不能作为发布来源。
 仓库不再维护本地 `master` 分支，发布和汉化始终以 `zh-CN` 为准。
 安装包发布、自有更新源和签名密钥的配置见
 [`tools/localization/RELEASE.md`](tools/localization/RELEASE.md)。
+
+## 上游同步
+
+`zh-CN upstream sync` 每天运行一次（也可在 Actions 中手动运行），分两个互不影响的任务：
+
+| 任务 | 做什么 | 失败时 |
+| --- | --- | --- |
+| `sync` | 把官方 `master` 原样镜像到 `upstream` 分支 | 只在缺少令牌或网络故障时失败 |
+| `merge` | 把 `upstream` 中最新一个通过官方编译 CI 的提交合并进 `zh-CN`，运行完整汉化检查后推送；合并提交带 `[release]`，触发 `zh-CN build` 发布 | `zh-CN` 不变，`upstream` 照常更新；运行摘要列出冲突文件，下次定时任务重试 |
+
+合并冲突需要在本地解决：
+
+```powershell
+git fetch origin
+git switch zh-CN
+git merge <运行摘要中给出的提交>
+# 解决冲突后运行汉化检查，确认无误再提交推送
+python tools/localization/localize.py check --state source
+python tools/localization/localize.py audit
+```
+
+上游提交会改动 `.github/workflows`，而 Actions 自带的 `GITHUB_TOKEN` 既不能推送工作流文件改动，它推送的提交
+也不会触发其他工作流，因此同步需要一个细粒度个人访问令牌，保存为仓库 Secret `UPSTREAM_SYNC_TOKEN`：
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token；
+2. Repository access 只选 `AnLifeX/systeminformer`；
+3. Permissions 中 Contents 和 Workflows 设为 Read and write；
+4. 将令牌保存到本仓库 Settings → Secrets and variables → Actions，名称为 `UPSTREAM_SYNC_TOKEN`。
+
+令牌到期后同步任务会失败，需要重新生成并更新 Secret。手动运行时可以关闭 `release` 选项，只合并不发布。
 
 ## 汉化实现
 

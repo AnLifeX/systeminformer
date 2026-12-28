@@ -11,16 +11,6 @@
 
 #include "updater.h"
 
-#define UPDATER_PLATFORM_FILE_NTOSKRNL ((USHORT)0)
-#define UPDATER_PLATFORM_FILE_NTKRLA57 ((USHORT)1)
-#define UPDATER_PLATFORM_FILE_LXCORE   ((USHORT)2)
-
-typedef struct _UPDATER_PLATFORM_SUPPORT_ENTRY
-{
-    USHORT Class;
-    PH_STRINGREF FileName;
-} UPDATER_PLATFORM_SUPPORT_ENTRY, *PUPDATER_PLATFORM_SUPPORT_ENTRY;
-
 HWND UpdateDialogHandle = NULL;
 HANDLE UpdateDialogThreadHandle = NULL;
 PH_EVENT InitializedEvent = PH_EVENT_INIT;
@@ -156,149 +146,6 @@ PPH_STRING UpdateClientIdString(
 }
 
 /**
- * Gets platform support information for a given file.
- *
- * \param FileName The name of the file to get information for.
- * \param ImageMachine Populated with the image machine type.
- * \param TimeDateStamp Populated with the image time date stamp.
- * \param SizeOfImage Populated with the image size.
- * \param HashString Populated with the image hash string.
- * \return NTSTATUS Successful or errant status.
- */
-NTSTATUS UpdatePlatformSupportInformation(
-    _In_ PCPH_STRINGREF FileName,
-    _Out_ PUSHORT ImageMachine,
-    _Out_ PULONG TimeDateStamp,
-    _Out_ PULONG SizeOfImage,
-    _Out_ PPH_STRING* HashString
-    )
-{
-    NTSTATUS status;
-    HANDLE fileHandle;
-    USHORT imageMachine;
-    ULONG imageDateStamp;
-    ULONG imageSizeOfImage;
-    PPH_STRING imageHashString = NULL;
-    PH_MAPPED_IMAGE mappedImage;
-    LARGE_INTEGER fileSize;
-    PH_HASH_CONTEXT hashContext;
-    ULONG64 bytesRemaining;
-    ULONG numberOfBytesRead;
-    ULONG bufferLength;
-    PBYTE buffer;
-
-    status = PhCreateFile(
-        &fileHandle,
-        FileName,
-        FILE_GENERIC_READ,
-        FILE_ATTRIBUTE_NORMAL,
-        FILE_SHARE_READ | FILE_SHARE_DELETE,
-        FILE_OPEN,
-        FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
-        );
-
-    if (!NT_SUCCESS(status))
-        return status;
-
-    status = PhGetFileSize(fileHandle, &fileSize);
-
-    if (!NT_SUCCESS(status))
-        goto CleanupExit;
-
-    status = PhInitializeHash(&hashContext, Sha256HashAlgorithm);
-
-    if (!NT_SUCCESS(status))
-        goto CleanupExit;
-
-    bufferLength = PAGE_SIZE * 2;
-    buffer = PhAllocateSafe(bufferLength);
-
-    if (!buffer)
-    {
-        status = STATUS_INSUFFICIENT_RESOURCES;
-        goto CleanupExit;
-    }
-
-    bytesRemaining = (ULONG64)fileSize.QuadPart;
-
-    while (bytesRemaining)
-    {
-        status = PhReadFile(
-            fileHandle,
-            buffer,
-            bufferLength,
-            NULL,
-            &numberOfBytesRead
-            );
-
-        if (!NT_SUCCESS(status))
-            break;
-
-        status = PhUpdateHash(
-            &hashContext,
-            buffer,
-            numberOfBytesRead
-            );
-
-        if (!NT_SUCCESS(status))
-            break;
-
-        bytesRemaining -= numberOfBytesRead;
-    }
-
-    PhFree(buffer);
-
-    status = PhFinalHashString(
-        &hashContext,
-        &imageHashString
-        );
-
-    if (!NT_SUCCESS(status))
-        goto CleanupExit;
-
-    status = PhLoadMappedImageHeaderPageSize(
-        NULL,
-        fileHandle,
-        &mappedImage
-        );
-
-    if (!NT_SUCCESS(status))
-        goto CleanupExit;
-
-    __try
-    {
-        imageMachine = mappedImage.NtHeaders->FileHeader.Machine;
-        imageDateStamp = mappedImage.NtHeaders->FileHeader.TimeDateStamp;
-        imageSizeOfImage = mappedImage.NtHeaders->OptionalHeader.SizeOfImage;
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
-        status = GetExceptionCode();
-    }
-
-    PhUnloadMappedImage(&mappedImage);
-
-    if (!NT_SUCCESS(status))
-        goto CleanupExit;
-
-    if (NT_SUCCESS(status))
-    {
-        *ImageMachine = imageMachine;
-        *TimeDateStamp = imageDateStamp;
-        *SizeOfImage = imageSizeOfImage;
-        *HashString = imageHashString;
-
-        NtClose(fileHandle);
-        return STATUS_SUCCESS;
-    }
-
-CleanupExit:
-    NtClose(fileHandle);
-    PhClearReference(&imageHashString);
-    return status;
-}
-
-/**
  * Gets the platform support string for the update request.
  *
  * \return A pointer to the platform support string.
@@ -308,65 +155,12 @@ PPH_STRING UpdatePlatformSupportString(
     )
 {
     static CONST PH_STRINGREF platformHeader = PH_STRINGREF_INIT(L"SystemInformer-PlatformSupport: ");
-    static CONST UPDATER_PLATFORM_SUPPORT_ENTRY platformFiles[] =
-    {
-        { UPDATER_PLATFORM_FILE_NTOSKRNL, PH_STRINGREF_INIT(L"\\SystemRoot\\System32\\ntoskrnl.exe") },
-        { UPDATER_PLATFORM_FILE_NTKRLA57, PH_STRINGREF_INIT(L"\\SystemRoot\\System32\\ntkrla57.exe") },
-        { UPDATER_PLATFORM_FILE_LXCORE,   PH_STRINGREF_INIT(L"\\SystemRoot\\System32\\drivers\\lxcore.sys") },
-    };
+    PPH_STRING platformString;
 
-    PH_STRING_BUILDER stringBuilder;
+    platformString = PhCreateKsiPlatformSupportString();
+    PhMoveReference(&platformString, PhConcatStringRef2(&platformHeader, &platformString->sr));
 
-    PhInitializeStringBuilder(&stringBuilder, 30);
-    PhAppendStringBuilder(&stringBuilder, &platformHeader);
-    PhAppendStringBuilder2(&stringBuilder, L"{\"version\":1,");
-    PhAppendStringBuilder2(&stringBuilder, L"\"files\":[");
-
-    for (ULONG i = 0; i < RTL_NUMBER_OF(platformFiles); i++)
-    {
-        USHORT imageMachine;
-        ULONG timeDateStamp;
-        ULONG sizeOfImage;
-        PPH_STRING hashString;
-
-        if (NT_SUCCESS(UpdatePlatformSupportInformation(
-            &platformFiles[i].FileName,
-            &imageMachine,
-            &timeDateStamp,
-            &sizeOfImage,
-            &hashString
-            )))
-        {
-            PH_FORMAT format[11];
-            PPH_STRING string;
-
-            PhInitFormatS(&format[0], L"{\"hash\":\"");
-            PhInitFormatSR(&format[1], hashString->sr);
-            PhInitFormatS(&format[2], L"\",\"file\":");
-            PhInitFormatU(&format[3], platformFiles[i].Class);
-            PhInitFormatS(&format[4], L",\"machine\":");
-            PhInitFormatU(&format[5], imageMachine);
-            PhInitFormatS(&format[6], L",\"timestamp\":");
-            PhInitFormatU(&format[7], timeDateStamp);
-            PhInitFormatS(&format[8], L",\"size\":");
-            PhInitFormatU(&format[9], sizeOfImage);
-            PhInitFormatS(&format[10], L"},");
-
-            string = PhFormat(format, RTL_NUMBER_OF(format), 10);
-
-            PhAppendStringBuilder(&stringBuilder, &string->sr);
-
-            PhDereferenceObject(string);
-            PhDereferenceObject(hashString);
-        }
-    }
-
-    if (PhEndsWithString2(stringBuilder.String, L",", FALSE))
-        PhRemoveEndStringBuilder(&stringBuilder, 1);
-
-    PhAppendStringBuilder2(&stringBuilder, L"]}");
-
-    return PhFinalStringBuilderString(&stringBuilder);
+    return platformString;
 }
 
 //
@@ -744,11 +538,17 @@ NTSTATUS UpdateCheckSilentThread(
 
     PhClearCacheDirectory(!!context->PortableMode);
 
+    //
     // Query latest update information from the server.
+    //
+
     if (!QueryUpdateDataWithFailover(context))
         goto CleanupExit;
 
+    //
     // Compare the current version against the latest available version
+    //
+
     if (context->CurrentVersion < context->LatestVersion)
     {
         if (PhGetIntegerSetting(SETTING_NAME_UPDATE_MODE))
@@ -1037,7 +837,7 @@ NTSTATUS UpdateDownloadThread(
         goto CleanupExit;
 
     // Start the clock.
-    PhQuerySystemTime(&timeStart);
+    PhQueryUnbiasedInterruptTime(&timeStart);
 
     while (TRUE)
     {
@@ -1052,8 +852,16 @@ NTSTATUS UpdateDownloadThread(
             break;
 
         // Update was cancelled, cleanup and exit.
-        if (context->Cancel)
+        if (ReadBooleanAcquire(&context->Cancel))
             goto CleanupExit;
+
+        // A server that ignores its own Content-Length must not be able to keep
+        // streaming into the cache file. (dmex)
+        if (totalDownloaded + bytesDownloaded > UpdaterGetMaxDownloadLength(context))
+        {
+            status = STATUS_FILE_TOO_LARGE;
+            goto CleanupExit;
+        }
 
         // Update the hash of bytes we downloaded.
         status = UpdaterHashDataForContext(hashContext, httpBuffer, bytesDownloaded);
@@ -1084,12 +892,13 @@ NTSTATUS UpdateDownloadThread(
         PhDelayExecution(1);
 #endif
         // Query the current time
-        PhQuerySystemTime(&timeNow);
+        PhQueryUnbiasedInterruptTime(&timeNow);
 
         // Calculate the number of ticks
         totalDownloaded += bytesWritten;
-        timeTicks = (timeNow.QuadPart - timeStart.QuadPart) / PH_TICKS_PER_SEC;
-        timeBitsPerSecond = timeTicks ? totalDownloaded / timeTicks : 0;
+        timeTicks = (ULONG64)(timeNow.QuadPart - timeStart.QuadPart);
+        timeBitsPerSecond = 0;
+        PhMultiplyDivide128(totalDownloaded, PH_TICKS_PER_SEC, timeTicks, 0, &timeBitsPerSecond);
 
 #ifdef FORCE_NO_STATUS_TIMER
         LONG percent = PhMultiplyDivide((LONG64)totalDownloaded, 100, (LONG64)contentLength);
@@ -1214,7 +1023,7 @@ LRESULT CALLBACK TaskDialogSubclassProc(
     {
     case WM_DESTROY:
         {
-            context->Cancel = TRUE;
+            WriteBooleanRelease(&context->Cancel, TRUE);
 
             PhSetWindowProcedure(WindowHandle, oldWndProc);
             PhRemoveWindowContext(WindowHandle, UCHAR_MAX);
@@ -1228,6 +1037,7 @@ LRESULT CALLBACK TaskDialogSubclassProc(
                 ShowWindow(WindowHandle, SW_RESTORE);
             else
                 ShowWindow(WindowHandle, SW_SHOW);
+            PhUpdateWindow(WindowHandle);
 
             SetForegroundWindow(WindowHandle);
         }

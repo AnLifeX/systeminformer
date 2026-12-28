@@ -46,7 +46,7 @@ typedef enum _KPH_DYN_MODULE_CLASS
 } KPH_DYN_MODULE_CLASS, *PKPH_DYN_MODULE_CLASS;
 
 KPH_PROTECTED_DATA_SECTION_RO_PUSH();
-static const UNICODE_STRING KphpDynDataTypeName = RTL_CONSTANT_STRING(L"KphDynData");
+DECLARE_CONST_UNICODE_STRING(KphpDynDataTypeName, L"KphDynData");
 KPH_PROTECTED_DATA_SECTION_RO_POP();
 KPH_PROTECTED_DATA_SECTION_PUSH();
 static PKPH_OBJECT_TYPE KphpDynDataType = NULL;
@@ -603,7 +603,6 @@ VOID KphInitializeDynData(
     VOID
     )
 {
-    NTSTATUS status;
     KPH_OBJECT_TYPE_INFO typeInfo;
 
     KPH_PAGED_CODE_PASSIVE();
@@ -618,27 +617,6 @@ VOID KphInitializeDynData(
     typeInfo.DeferDelete = TRUE;
 
     KphCreateObjectType(&KphpDynDataTypeName, &typeInfo, &KphpDynDataType);
-
-    if (KphParameterFlags.DynDataNoEmbedded)
-    {
-        KphTracePrint(TRACE_LEVEL_VERBOSE,
-                      GENERAL,
-                      "Embedded Dynamic Configuration disabled");
-    }
-    else
-    {
-        status = KphpActivateDynData((PBYTE)KphDynConfig,
-                                     KphDynConfigLength,
-                                     NULL,
-                                     0);
-
-        NT_ANALYSIS_ASSUME(NT_SUCCESS(status));
-
-        KphTracePrint(TRACE_LEVEL_VERBOSE,
-                      GENERAL,
-                      "Embedded Dynamic Configuration: %!STATUS!",
-                      status);
-    }
 }
 
 /**

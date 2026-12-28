@@ -85,6 +85,12 @@ RC_STRINGTABLE_PATTERN = re.compile(
 )
 UI_CALL_PATTERNS = (
     (
+        "list-group",
+        re.compile(
+            r"\b(?:PhAddListViewGroup(?:Item)?|PhListView_AddGroup(?:Item)?)\s*\("
+        ),
+    ),
+    (
         "column",
         re.compile(r"\b(?:PhAddTreeNewColumn[A-Za-z0-9_]*|PhAddListViewColumn)\s*\("),
     ),
@@ -538,6 +544,12 @@ def mask_c_comments(text: str) -> str:
                 quote = character
                 state = "string"
         elif state == "string":
+            # A double quote inside a character literal (L'"') must not open a string.
+            if quote == "'":
+                if character == '"':
+                    characters[index] = " "
+                elif character == "\\" and following == '"':
+                    characters[index + 1] = " "
             if character == "\\":
                 index += 2
                 continue

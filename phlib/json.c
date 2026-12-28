@@ -253,6 +253,13 @@ LONGLONG PhGetJsonInt64Object(
     return json_object_get_int64(Object);
 }
 
+DOUBLE PhGetJsonDoubleObject(
+    _In_ PVOID Object
+    )
+{
+    return json_object_get_double(Object);
+}
+
 PVOID PhCreateJsonObject(
     VOID
     )
@@ -322,6 +329,14 @@ VOID PhAddJsonObjectValue(
     )
 {
     json_object_object_add_ex(Object, Key, Value, JSON_C_OBJECT_ADD_KEY_IS_NEW | JSON_C_OBJECT_ADD_CONSTANT_KEY);
+}
+
+VOID PhRemoveJsonObject(
+    _In_ PVOID Object,
+    _In_ PCSTR Key
+    )
+{
+    json_object_object_del(Object, Key);
 }
 
 VOID PhAddJsonObject(
@@ -504,6 +519,13 @@ NTSTATUS PhLoadJsonObjectFromFile(
 
     if (NT_SUCCESS(status = PhFileReadAllText(&content, FileName, FALSE)))
     {
+        if (content->Length == 0)
+        {
+            // A blank file is OK.
+            PhDereferenceObject(content);
+            return STATUS_END_OF_FILE;
+        }
+
         status = PhCreateJsonParserEx(JsonObject, content, FALSE);
         PhDereferenceObject(content);
     }
@@ -1079,11 +1101,12 @@ static mxml_node_t* PhXmlLoadString(
 
 static PPH_BYTES PhXmlSaveString(
     _In_ PVOID XmlRootObject,
-    _In_opt_ PVOID XmlSaveCallback
+    _In_opt_ mxml_ws_cb_t XmlSaveCallback
     )
 {
     mxml_options_t* options;
     PPH_BYTES string;
+    char* buffer;
 
     options = mxmlOptionsNew();
     mxmlOptionsSetTypeValue(options, MXML_TYPE_OPAQUE);
@@ -1093,8 +1116,14 @@ static PPH_BYTES PhXmlSaveString(
         mxmlOptionsSetWhitespaceCallback(options, XmlSaveCallback, NULL);
     }
 
-    string = PhCreateBytes(mxmlSaveAllocString(XmlRootObject, options));
+    buffer = mxmlSaveAllocString(XmlRootObject, options);
     mxmlOptionsDelete(options);
+
+    if (!buffer)
+        return NULL;
+
+    string = PhCreateBytes(buffer);
+    free(buffer);
 
     return string;
 }
@@ -1200,7 +1229,7 @@ NTSTATUS PhSaveXmlObjectToFile(
     LARGE_INTEGER allocationSize;
     PPH_BYTES string;
 
-    string = PhXmlSaveString(XmlRootObject, XmlSaveCallback);
+    string = PhXmlSaveString(XmlRootObject, (mxml_ws_cb_t)XmlSaveCallback);
 
     if (!string)
     {
@@ -1430,10 +1459,12 @@ SIZE_T PhGetXmlNodeAttributeCount(
     return mxmlElementGetAttrCount(XmlNodeObject);
 }
 
-typedef BOOLEAN (NTAPI* PPH_ENUM_XML_NODE_CALLBACK)(
+typedef _Function_class_(PH_ENUM_XML_NODE_CALLBACK)
+BOOLEAN NTAPI PH_ENUM_XML_NODE_CALLBACK(
     _In_ PVOID XmlNodeObject,
     _In_opt_ PVOID Context
     );
+typedef PH_ENUM_XML_NODE_CALLBACK* PPH_ENUM_XML_NODE_CALLBACK;
 
 BOOLEAN PhEnumXmlNode(
     _In_ PVOID XmlNodeObject,

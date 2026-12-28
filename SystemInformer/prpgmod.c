@@ -174,71 +174,13 @@ VOID PhShowModuleContextMenu(
     PhFree(modules);
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN PhpModulesTreeFilterCallback(
+static BOOLEAN PhpModulesTreeSearchMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PPH_MODULES_CONTEXT Context
+    _In_ PPH_MODULES_CONTEXT Context
     )
 {
     PPH_MODULE_NODE moduleNode = (PPH_MODULE_NODE)Node;
     PPH_MODULE_ITEM moduleItem = moduleNode->ModuleItem;
-
-    switch (moduleItem->LoadReason)
-    {
-    case LoadReasonStaticDependency:
-    case LoadReasonStaticForwarderDependency:
-        {
-            if (Context->ListContext.HideStaticModules)
-                return FALSE;
-        }
-        break;
-    case LoadReasonDynamicForwarderDependency:
-    case LoadReasonDynamicLoad:
-        {
-            if (Context->ListContext.HideDynamicModules)
-                return FALSE;
-        }
-        break;
-    }
-
-    switch (moduleItem->Type)
-    {
-    case PH_MODULE_TYPE_MAPPED_FILE:
-    case PH_MODULE_TYPE_MAPPED_IMAGE:
-        {
-            if (Context->ListContext.HideMappedModules)
-                return FALSE;
-        }
-        break;
-    }
-
-    if (Context->ListContext.HideSignedModules && moduleItem->VerifyResult == VrTrusted)
-        return FALSE;
-
-    if (
-        PhEnableImageCoherencySupport &&
-        Context->ListContext.HideLowImageCoherency &&
-        PhShouldShowModuleCoherency(moduleItem, TRUE)
-        )
-    {
-        return FALSE;
-    }
-
-    if (
-        PhEnableProcessQueryStage2 &&
-        Context->ListContext.HideSystemModules &&
-        moduleItem->VerifyResult == VrTrusted &&
-        PhEqualStringRef2(&moduleItem->VerifySignerName->sr, L"Microsoft Windows", TRUE)
-        )
-    {
-        return FALSE;
-    }
-
-    if (Context->ListContext.HideImageKnownDll && moduleItem->ImageKnownDll)
-        return FALSE;
-
-    if (!Context->SearchMatchHandle)
-        return TRUE;
 
     // module node
 
@@ -450,6 +392,75 @@ BOOLEAN PhpModulesTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN PhpModulesTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PPH_MODULES_CONTEXT Context
+    )
+{
+    PPH_MODULE_NODE moduleNode = (PPH_MODULE_NODE)Node;
+    PPH_MODULE_ITEM moduleItem = moduleNode->ModuleItem;
+
+    switch (moduleItem->LoadReason)
+    {
+    case LoadReasonStaticDependency:
+    case LoadReasonStaticForwarderDependency:
+        {
+            if (Context->ListContext.HideStaticModules)
+                return FALSE;
+        }
+        break;
+    case LoadReasonDynamicForwarderDependency:
+    case LoadReasonDynamicLoad:
+        {
+            if (Context->ListContext.HideDynamicModules)
+                return FALSE;
+        }
+        break;
+    }
+
+    switch (moduleItem->Type)
+    {
+    case PH_MODULE_TYPE_MAPPED_FILE:
+    case PH_MODULE_TYPE_MAPPED_IMAGE:
+        {
+            if (Context->ListContext.HideMappedModules)
+                return FALSE;
+        }
+        break;
+    }
+
+    if (Context->ListContext.HideSignedModules && moduleItem->VerifyResult == VrTrusted)
+        return FALSE;
+
+    if (
+        PhEnableImageCoherencySupport &&
+        Context->ListContext.HideLowImageCoherency &&
+        PhShouldShowModuleCoherency(moduleItem, TRUE)
+        )
+    {
+        return FALSE;
+    }
+
+    if (
+        PhEnableProcessQueryStage2 &&
+        Context->ListContext.HideSystemModules &&
+        moduleItem->VerifyResult == VrTrusted &&
+        PhEqualStringRef2(&moduleItem->VerifySignerName->sr, L"Microsoft Windows", TRUE)
+        )
+    {
+        return FALSE;
+    }
+
+    if (Context->ListContext.HideImageKnownDll && moduleItem->ImageKnownDll)
+        return FALSE;
+
+    if (!Context->SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(Context->SearchMatchHandle, PhpModulesTreeSearchMatch(Node, Context));
 }
 
 VOID PhpPopulateTableWithProcessModuleNodes(
@@ -767,10 +778,12 @@ INT_PTR CALLBACK PhpProcessModulesDlgProc(
             modulesContext->ListContext.BoldFont = PhDuplicateFontWithNewWeight(GetWindowFont(modulesContext->TreeNewHandle), FW_BOLD);
 
             // Initialize the search box. (dmex)
-            PhCreateSearchControl(
+            PhCreateSearchControl2(
                 hwndDlg,
                 modulesContext->SearchboxHandle,
                 L"Search Modules (Ctrl+K)",
+                SETTING_SEARCH_MODULES_REGEX,
+                SETTING_SEARCH_MODULES_CASE_SENSITIVE,
                 PhpProcessModulesSearchControlCallback,
                 modulesContext
                 );
@@ -868,7 +881,7 @@ INT_PTR CALLBACK PhpProcessModulesDlgProc(
 
             if (dialogItem = PhBeginPropPageLayout(hwndDlg, propPageContext))
             {
-                PhAddPropPageLayoutItem(hwndDlg, modulesContext->SearchboxHandle, dialogItem, PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
+                PhAddPropPageLayoutItem(hwndDlg, modulesContext->SearchboxHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
                 PhAddPropPageLayoutItem(hwndDlg, modulesContext->TreeNewHandle, dialogItem, PH_ANCHOR_ALL);
                 PhEndPropPageLayout(hwndDlg, propPageContext);
             }
@@ -1135,7 +1148,7 @@ INT_PTR CALLBACK PhpProcessModulesDlgProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(modulesContext->SearchboxHandle);
                     return TRUE;
@@ -1209,7 +1222,7 @@ INT_PTR CALLBACK PhpProcessModulesDlgProc(
                     TreeNew_SetEmptyText(modulesContext->TreeNewHandle, &modulesContext->ErrorMessage->sr, 0);
                 }
 
-                InvalidateRect(modulesContext->TreeNewHandle, NULL, FALSE);
+                PhInvalidateRect(modulesContext->TreeNewHandle, NULL, FALSE);
             }
         }
         break;

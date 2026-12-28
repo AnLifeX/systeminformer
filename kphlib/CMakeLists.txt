@@ -24,7 +24,6 @@ set(RESOURCES
 source_group("Resource Files" FILES ${RESOURCES})
 
 set(SOURCES
-    "kphdyn.c"
     "kphdyndata.c"
     "kphmsg.c"
     "kphmsgdyn.c"
@@ -44,6 +43,7 @@ source_group("Source Files" FILES SOURCES)
 #
 find_program(SI_MESSAGE_COMPILER
     NAMES mc
+    HINTS "${SI_WINDOWS_SDK_BIN_DIR}"
     PATHS ENV "WindowsSdkVerBinPath"
     PATH_SUFFIXES x64 x86 arm64
 )

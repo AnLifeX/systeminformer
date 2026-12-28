@@ -23,19 +23,6 @@
 #include <hvsocketcontrol.h>
 #include <trace.h>
 
-typedef struct _PH_NETWORK_CONNECTION
-{
-    ULONG ProtocolType;
-    PH_IP_ENDPOINT LocalEndpoint;
-    PH_IP_ENDPOINT RemoteEndpoint;
-    MIB_TCP_STATE State;
-    HANDLE ProcessId;
-    LARGE_INTEGER CreateTime;
-    ULONGLONG OwnerInfo[PH_NETWORK_OWNER_INFO_SIZE];
-    ULONG LocalScopeId; // Ipv6
-    ULONG RemoteScopeId; // Ipv6
-} PH_NETWORK_CONNECTION, *PPH_NETWORK_CONNECTION;
-
 typedef struct _PH_NETWORK_ITEM_QUERY_DATA
 {
     SLIST_ENTRY ListEntry;
@@ -69,12 +56,6 @@ ULONG NTAPI PhpResolveCacheHashtableHashFunction(
     _In_ PVOID Entry
     );
 
-_Success_(return)
-BOOLEAN PhGetNetworkConnections(
-    _Out_ PPH_NETWORK_CONNECTION *Connections,
-    _Out_ PULONG NumberOfConnections
-    );
-
 PPH_OBJECT_TYPE PhNetworkItemType = NULL;
 PH_QUEUED_LOCK PhNetworkHashSetLock = PH_QUEUED_LOCK_INIT;
 PPH_HASH_ENTRY PhNetworkHashSet[256] = PH_HASH_SET_INIT;
@@ -90,11 +71,32 @@ ULONG PhNetworkProviderFlagsMask = 0;
 static PPH_HASHTABLE PhpResolveCacheHashtable = NULL;
 static PH_QUEUED_LOCK PhpResolveCacheHashtableLock = PH_QUEUED_LOCK_INIT;
 
-static BOOLEAN NetworkImportDone = FALSE;
-static _GetExtendedTcpTable GetExtendedTcpTable_I = NULL;
-static _GetExtendedUdpTable GetExtendedUdpTable_I = NULL;
-static _InternalGetBoundTcpEndpointTable GetBoundTcpEndpointTable_I = NULL;
-static _InternalGetBoundTcp6EndpointTable GetBoundTcp6EndpointTable_I = NULL;
+static PPH_PROCESS_ITEM PhReferenceNetworkItemProcessItem(
+    _In_ PPH_NETWORK_ITEM NetworkItem,
+    _Out_opt_ PBOOLEAN ProcessItemMismatch
+    )
+{
+    PPH_PROCESS_ITEM processItem;
+
+    if (ProcessItemMismatch)
+        *ProcessItemMismatch = FALSE;
+
+    if (!(processItem = PhReferenceProcessItem(NetworkItem->ProcessId)))
+        return NULL;
+
+    if (NetworkItem->CreateTime.QuadPart != 0 &&
+        processItem->CreateTime.QuadPart > NetworkItem->CreateTime.QuadPart)
+    {
+        PhDereferenceObject(processItem);
+
+        if (ProcessItemMismatch)
+            *ProcessItemMismatch = TRUE;
+
+        return NULL;
+    }
+
+    return processItem;
+}
 
 /**
  * Initializes the network provider.
@@ -1067,26 +1069,12 @@ VOID PhNetworkProviderUpdate(
 {
     static ULONG runCount = 0;
     PH_PROVIDER_UPDATED_EVENT updatedEvent;
+    ULONG elapsedMilliseconds;
     PPH_NETWORK_CONNECTION connections;
     ULONG numberOfConnections;
     ULONG i;
 
     PhTraceFuncEnter("Network provider run count: %lu", runCount);
-
-    if (!NetworkImportDone)
-    {
-        PVOID iphlpapi;
-
-        if (iphlpapi = PhLoadLibrary(L"iphlpapi.dll"))
-        {
-            GetExtendedTcpTable_I = PhGetDllBaseProcedureAddress(iphlpapi, "GetExtendedTcpTable", 0);
-            GetExtendedUdpTable_I = PhGetDllBaseProcedureAddress(iphlpapi, "GetExtendedUdpTable", 0);
-            GetBoundTcpEndpointTable_I = PhGetDllBaseProcedureAddress(iphlpapi, "InternalGetBoundTcpEndpointTable", 0);
-            GetBoundTcp6EndpointTable_I = PhGetDllBaseProcedureAddress(iphlpapi, "InternalGetBoundTcp6EndpointTable", 0);
-        }
-
-        NetworkImportDone = TRUE;
-    }
 
     if (!PhGetNetworkConnections(&connections, &numberOfConnections))
     {
@@ -1177,6 +1165,7 @@ VOID PhNetworkProviderUpdate(
         if (!networkItem)
         {
             PPH_PROCESS_ITEM processItem;
+            BOOLEAN processItemMismatch = FALSE;
 
             // Network item not found, create it.
 
@@ -1313,7 +1302,9 @@ VOID PhNetworkProviderUpdate(
             PhNetworkItemResolveHostname(networkItem);
 
             // Get process information.
-            if (processItem = PhReferenceProcessItem(networkItem->ProcessId))
+            processItem = PhReferenceNetworkItemProcessItem(networkItem, &processItemMismatch);
+
+            if (processItem)
             {
                 networkItem->ProcessItem = processItem;
                 PhSetReference(&networkItem->ProcessName, processItem->ProcessName);
@@ -1327,7 +1318,7 @@ VOID PhNetworkProviderUpdate(
 
                 // NOTE: We dereference processItem in PhpNetworkItemDeleteProcedure. (dmex)
             }
-            else
+            else if (!processItemMismatch)
             {
                 HANDLE processHandle;
                 PPH_STRING fileName;
@@ -1348,11 +1339,16 @@ VOID PhNetworkProviderUpdate(
                     if (NT_SUCCESS(PhGetProcessImageFileName(processHandle, &fileName)))
                     {
                         PhMoveReference(&networkItem->ProcessName, PhGetBaseName(fileName));
+                        PhDereferenceObject(fileName);
                     }
 
                     NtClose(processHandle);
                 }
 
+                networkItem->UnknownProcess = TRUE;
+            }
+            else
+            {
                 networkItem->UnknownProcess = TRUE;
             }
 
@@ -1385,7 +1381,13 @@ VOID PhNetworkProviderUpdate(
 
             if (!networkItem->ProcessItem)
             {
-                networkItem->ProcessItem = PhReferenceProcessItem(networkItem->ProcessId);
+                PPH_PROCESS_ITEM processItem;
+
+                if (processItem = PhReferenceNetworkItemProcessItem(networkItem, NULL))
+                {
+                    networkItem->ProcessItem = processItem;
+                }
+
                 // NOTE: We dereference processItem in PhpNetworkItemDeleteProcedure. (dmex)
             }
 
@@ -1426,8 +1428,19 @@ VOID PhNetworkProviderUpdate(
 
     PhFree(connections);
 
+    elapsedMilliseconds = PhGetProviderElapsedMilliseconds(&PhMwpNetworkProviderRegistration);
+
+    if (elapsedMilliseconds == 0)
+        elapsedMilliseconds = PhCsUpdateInterval;
+    if (elapsedMilliseconds == 0)
+        elapsedMilliseconds = 1000;
+
     updatedEvent.RunCount = runCount;
     updatedEvent.UpdateInterval = PhCsUpdateInterval;
+    updatedEvent.ElapsedMilliseconds = elapsedMilliseconds;
+
+    if (!PhGetProviderElapsed(&PhMwpNetworkProviderRegistration, &updatedEvent.Elapsed))
+        memset(&updatedEvent.Elapsed, 0, sizeof(PH_PROVIDER_ELAPSED));
 
     PhInvokeCallback(PhGetGeneralCallback(GeneralCallbackNetworkProviderUpdatedEvent), &updatedEvent);
 
@@ -1697,7 +1710,7 @@ static BOOLEAN NTAPI PhpHvEnumComputeSystemCallback(
 VOID PhpGetHvSocket(
     _Out_ PHVSOCKET_LISTENERS* Listeners,
     _Out_ PHVSOCKET_CONNECTIONS* Connections
-)
+    )
 {
     static const PH_STRINGREF hvComputeSystemKey = PH_STRINGREF_INIT(L"Software\\Microsoft\\Windows NT\\CurrentVersion\\HostComputeService\\VolatileStore\\ComputeSystem");
     PH_ARRAY guidArray;
@@ -1768,10 +1781,10 @@ BOOLEAN PhGetNetworkConnections(
     // TCP IPv4
 
     tableSize = 0;
-    GetExtendedTcpTable_I(NULL, &tableSize, FALSE, AF_INET, TCP_TABLE_OWNER_MODULE_ALL, 0);
+    PhGetExtendedTcpTable(NULL, &tableSize, FALSE, AF_INET, TCP_TABLE_OWNER_MODULE_ALL, 0);
     table = PhAllocate(tableSize);
 
-    if (GetExtendedTcpTable_I(table, &tableSize, FALSE, AF_INET, TCP_TABLE_OWNER_MODULE_ALL, 0) == NO_ERROR)
+    if (NT_SUCCESS(PhGetExtendedTcpTable(table, &tableSize, FALSE, AF_INET, TCP_TABLE_OWNER_MODULE_ALL, 0)))
     {
         tcp4Table = table;
         count += tcp4Table->dwNumEntries;
@@ -1785,10 +1798,10 @@ BOOLEAN PhGetNetworkConnections(
     // TCP IPv6
 
     tableSize = 0;
-    GetExtendedTcpTable_I(NULL, &tableSize, FALSE, AF_INET6, TCP_TABLE_OWNER_MODULE_ALL, 0);
+    PhGetExtendedTcpTable(NULL, &tableSize, FALSE, AF_INET6, TCP_TABLE_OWNER_MODULE_ALL, 0);
     table = PhAllocate(tableSize);
 
-    if (GetExtendedTcpTable_I(table, &tableSize, FALSE, AF_INET6, TCP_TABLE_OWNER_MODULE_ALL, 0) == NO_ERROR)
+    if (NT_SUCCESS(PhGetExtendedTcpTable(table, &tableSize, FALSE, AF_INET6, TCP_TABLE_OWNER_MODULE_ALL, 0)))
     {
         tcp6Table = table;
         count += tcp6Table->dwNumEntries;
@@ -1802,10 +1815,10 @@ BOOLEAN PhGetNetworkConnections(
     // UDP IPv4
 
     tableSize = 0;
-    GetExtendedUdpTable_I(NULL, &tableSize, FALSE, AF_INET, UDP_TABLE_OWNER_MODULE, 0);
+    PhGetExtendedUdpTable(NULL, &tableSize, FALSE, AF_INET, UDP_TABLE_OWNER_MODULE, 0);
     table = PhAllocate(tableSize);
 
-    if (GetExtendedUdpTable_I(table, &tableSize, FALSE, AF_INET, UDP_TABLE_OWNER_MODULE, 0) == NO_ERROR)
+    if (NT_SUCCESS(PhGetExtendedUdpTable(table, &tableSize, FALSE, AF_INET, UDP_TABLE_OWNER_MODULE, 0)))
     {
         udp4Table = table;
         count += udp4Table->dwNumEntries;
@@ -1819,10 +1832,10 @@ BOOLEAN PhGetNetworkConnections(
     // UDP IPv6
 
     tableSize = 0;
-    GetExtendedUdpTable_I(NULL, &tableSize, FALSE, AF_INET6, UDP_TABLE_OWNER_MODULE, 0);
+    PhGetExtendedUdpTable(NULL, &tableSize, FALSE, AF_INET6, UDP_TABLE_OWNER_MODULE, 0);
     table = PhAllocate(tableSize);
 
-    if (GetExtendedUdpTable_I(table, &tableSize, FALSE, AF_INET6, UDP_TABLE_OWNER_MODULE, 0) == NO_ERROR)
+    if (NT_SUCCESS(PhGetExtendedUdpTable(table, &tableSize, FALSE, AF_INET6, UDP_TABLE_OWNER_MODULE, 0)))
     {
         udp6Table = table;
         count += udp6Table->dwNumEntries;
@@ -1846,13 +1859,12 @@ BOOLEAN PhGetNetworkConnections(
     }
 #endif
 
-    if (PhEnableNetworkBoundConnections && WindowsVersion >= WINDOWS_10_RS5 && GetBoundTcpEndpointTable_I && GetBoundTcp6EndpointTable_I)
+    if (PhEnableNetworkBoundConnections && WindowsVersion >= WINDOWS_10_RS5)
     {
         // Bound TCP IPv4
 
-        if (GetBoundTcpEndpointTable_I(&table, PhHeapHandle, 0) == NO_ERROR)
+        if (NT_SUCCESS(PhInternalGetBoundTcpEndpointTable(&boundTcpTable)))
         {
-            boundTcpTable = table;
             count += boundTcpTable->dwNumEntries;
         }
         else
@@ -1862,9 +1874,8 @@ BOOLEAN PhGetNetworkConnections(
 
         // Bound TCP IPv6
 
-        if (GetBoundTcp6EndpointTable_I(&table, PhHeapHandle, 0) == NO_ERROR)
+        if (NT_SUCCESS(PhInternalGetBoundTcp6EndpointTable(&boundTcp6Table)))
         {
-            boundTcp6Table = table;
             count += boundTcp6Table->dwNumEntries;
         }
         else
@@ -2021,7 +2032,7 @@ BOOLEAN PhGetNetworkConnections(
                 index++;
             }
 
-            RtlFreeHeap(PhHeapHandle, 0, boundTcpTable);
+            PhFree(boundTcpTable);
         }
 
         if (boundTcp6Table)
@@ -2047,7 +2058,7 @@ BOOLEAN PhGetNetworkConnections(
                 index++;
             }
 
-            RtlFreeHeap(PhHeapHandle, 0, boundTcp6Table);
+            PhFree(boundTcp6Table);
         }
     }
 
@@ -2127,7 +2138,7 @@ static CONST PH_KEY_VALUE_PAIR PhProtocolTypeStrings[] =
 
 static CONST PH_KEY_VALUE_PAIR PhTcpStateStrings[] =
 {
-    SIP(SREF(L"Unknown"), 0),
+    SIP(SREF(L"Unknown"), NULL),
     SIP(SREF(L"Closed"), MIB_TCP_STATE_CLOSED),
     SIP(SREF(L"Listen"), MIB_TCP_STATE_LISTEN),
     SIP(SREF(L"SYN sent"), MIB_TCP_STATE_SYN_SENT),
@@ -2198,7 +2209,7 @@ PCPH_STRINGREF PhGetTcpStateName(
     }
 
     // TODO: We can't index the string from MIB_TCP_STATE_RESERVED (dmex)
-    //if (PhIndexStringRefSiKeyValuePairs(
+    //if (PhFindStringRefSiKeyValuePairs(
     //    PhTcpStateStrings,
     //    sizeof(PhTcpStateStrings),
     //    State,
@@ -2233,7 +2244,7 @@ VOID PhQueryUdpExemptPortRange(
 
         // UdpExemptPortRange is only applied by the TCP/IP stack at boot. If the key was
         // modified after the last boot, the current value isn't active yet, so ignore it
-        // until the next restart.
+        // until the next restart. (dmex)
 
         if (
             NT_SUCCESS(PhQueryKeyLastWriteTime(keyHandle, &lastWriteTime)) &&
@@ -2263,7 +2274,7 @@ VOID PhQueryUdpExemptPortRange(
                     PH_STRINGREF remaining;
 
                     // Walk one null-terminated MULTI_SZ string at a time. Each string is a
-                    // list of comma-separated port ranges (e.g. "5000-5100,7000").
+                    // list of comma-separated port ranges (e.g. "5000-5100,7000"). (dmex)
 
                     remaining.Buffer = cursor;
                     remaining.Length = 0;

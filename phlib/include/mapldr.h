@@ -18,8 +18,27 @@ EXTERN_C_START
 PHLIBAPI
 PVOID
 NTAPI
+PhImageDirectoryEntryToData(
+    _In_ PVOID BaseOfImage,
+    _In_ BOOLEAN MappedAsImage,
+    _In_ USHORT DirectoryEntry,
+    _Out_ PULONG Size
+    );
+
+PHLIBAPI
+PVOID
+NTAPI
 PhLoadLibrary(
     _In_ PCWSTR FileName
+    );
+
+PHLIBAPI
+NTSTATUS
+NTAPI
+PhLoadLibraryEx(
+    _Out_ PVOID* BaseAddress,
+    _In_ PCWSTR FileName,
+    _In_ ULONG Flags
     );
 
 PHLIBAPI

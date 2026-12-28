@@ -47,7 +47,7 @@ HRESULT CALLBACK ShowAvailableCallbackProc(
         break;
     case TDN_BUTTON_CLICKED:
         {
-            if ((INT)wParam == IDOK)
+            if ((LONG)wParam == IDOK)
             {
                 if (context->PortableMode)
                 {

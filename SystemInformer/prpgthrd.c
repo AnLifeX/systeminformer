@@ -13,6 +13,7 @@
 #include <phapp.h>
 #include <procprp.h>
 #include <procprpp.h>
+#include <mainwnd.h>
 #include <cpysave.h>
 #include <emenu.h>
 #include <secedit.h>
@@ -198,7 +199,7 @@ VOID PhpInitializeThreadMenu(
         KPRIORITY threadPriority = THREAD_PRIORITY_ERROR_RETURN;
         IO_PRIORITY_HINT ioPriority = ULONG_MAX;
         ULONG pagePriority = ULONG_MAX;
-        BOOLEAN threadPriorityBoost = FALSE;
+        BOOLEAN threadPriorityBoostDisabled = TRUE;
         ULONG id = 0;
 
         if (NT_SUCCESS(PhOpenThread(
@@ -212,7 +213,7 @@ VOID PhpInitializeThreadMenu(
             PhGetThreadBasePriority(threadHandle, &threadPriority);
             PhGetThreadIoPriority(threadHandle, &ioPriority);
             PhGetThreadPagePriority(threadHandle, &pagePriority);
-            PhGetThreadPriorityBoost(threadHandle, &threadPriorityBoost);
+            PhGetThreadPriorityBoost(threadHandle, &threadPriorityBoostDisabled);
 
             if (NT_SUCCESS(PhOpenThreadToken(
                 threadHandle,
@@ -328,7 +329,7 @@ VOID PhpInitializeThreadMenu(
             }
         }
 
-        if (threadPriorityBoost)
+        if (!threadPriorityBoostDisabled)
         {
             PhSetFlagsEMenuItem(Menu, ID_THREAD_BOOST, PH_EMENU_CHECKED, PH_EMENU_CHECKED);
         }
@@ -383,22 +384,13 @@ static NTSTATUS PhpCloseThreadTokenObject(
     return STATUS_SUCCESS;
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN PhpThreadTreeFilterCallback(
+static BOOLEAN PhpThreadTreeSearchMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PPH_THREADS_CONTEXT Context
+    _In_ PPH_THREADS_CONTEXT Context
     )
 {
     PPH_THREAD_NODE threadNode = (PPH_THREAD_NODE)Node;
     PPH_THREAD_ITEM threadItem = threadNode->ThreadItem;
-
-    if (Context->ListContext.HideSuspended && threadItem->WaitReason == Suspended)
-        return FALSE;
-    if (Context->ListContext.HideGuiThreads && threadItem->IsGuiThread)
-        return FALSE;
-
-    if (!Context->SearchMatchHandle)
-        return TRUE;
 
     // thread properties
 
@@ -513,6 +505,26 @@ BOOLEAN PhpThreadTreeFilterCallback(
     return FALSE;
 }
 
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN PhpThreadTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PPH_THREADS_CONTEXT Context
+    )
+{
+    PPH_THREAD_NODE threadNode = (PPH_THREAD_NODE)Node;
+    PPH_THREAD_ITEM threadItem = threadNode->ThreadItem;
+
+    if (Context->ListContext.HideSuspended && threadItem->WaitReason == Suspended)
+        return FALSE;
+    if (Context->ListContext.HideGuiThreads && threadItem->IsGuiThread)
+        return FALSE;
+
+    if (!Context->SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(Context->SearchMatchHandle, PhpThreadTreeSearchMatch(Node, Context));
+}
+
 PPH_EMENU PhpCreateThreadMenu(
     VOID
     )
@@ -533,6 +545,8 @@ PPH_EMENU PhpCreateThreadMenu(
     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_THREAD_BOOST, L"&Boost", NULL, NULL), ULONG_MAX);
     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_THREAD_CRITICAL, L"Critical", NULL, NULL), ULONG_MAX);
     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_THREAD_PERMISSIONS, L"Per&missions", NULL, NULL), ULONG_MAX);
+    PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_THREAD_REGISTERS, L"Registe&rs", NULL, NULL), ULONG_MAX);
+    PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_THREAD_SHADOW_STACK, L"Shadow stack", NULL, NULL), ULONG_MAX);
     PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_THREAD_TOKEN, L"&Token", NULL, NULL), ULONG_MAX);
 
     menuItem = PhCreateEMenuItem(0, 0, L"&Priority", NULL, NULL);
@@ -707,7 +721,7 @@ VOID PhInvalidateAllThreadNodes(
         node->ValidMask = 0;
     }
 
-    InvalidateRect(ThreadsContext->TreeNewHandle, NULL, FALSE);
+    PhInvalidateRect(ThreadsContext->TreeNewHandle, NULL, FALSE);
 }
 
 static VOID PhDeselectAllThreadNodes(
@@ -1046,10 +1060,12 @@ INT_PTR CALLBACK PhpProcessThreadsDlgProc(
             threadsContext->ListContext.ProcessCreateTime = processItem->CreateTime;
 
             // Initialize the search box. (dmex)
-            PhCreateSearchControl(
+            PhCreateSearchControl2(
                 hwndDlg,
                 threadsContext->SearchboxHandle,
                 L"Search Threads (Ctrl+K)",
+                SETTING_SEARCH_THREADS_REGEX,
+                SETTING_SEARCH_THREADS_CASE_SENSITIVE,
                 PhpProcessThreadsSearchControlCallback,
                 threadsContext
                 );
@@ -1058,8 +1074,6 @@ INT_PTR CALLBACK PhpProcessThreadsDlgProc(
             // open the process, since cycle time information requires sufficient access to the
             // threads. (wj32)
             {
-                HANDLE processHandle;
-
                 // We make a distinction between PROCESS_QUERY_INFORMATION and PROCESS_QUERY_LIMITED_INFORMATION since
                 // the latter can be used when opening audiodg.exe even though we can't access its threads using
                 // THREAD_QUERY_LIMITED_INFORMATION. (wj32)
@@ -1068,12 +1082,11 @@ INT_PTR CALLBACK PhpProcessThreadsDlgProc(
                 {
                     threadsContext->ListContext.UseCycleTime = TRUE;
                 }
-                else if (NT_SUCCESS(PhOpenProcess(&processHandle, PROCESS_QUERY_INFORMATION, processItem->ProcessId)))
+                else if (processItem->IsHandleValid)
                 {
                     threadsContext->ListContext.UseCycleTime = TRUE;
-                    NtClose(processHandle);
                 }
-                else if (NT_SUCCESS(PhOpenProcess(&processHandle, PROCESS_QUERY_LIMITED_INFORMATION, processItem->ProcessId)))
+                else if (processItem->QueryHandle)
                 {
                     threadsContext->ListContext.UseCycleTime = TRUE;
 
@@ -1086,8 +1099,6 @@ INT_PTR CALLBACK PhpProcessThreadsDlgProc(
                             threadsContext->ListContext.UseCycleTime = FALSE;
                         }
                     }
-
-                    NtClose(processHandle);
                 }
             }
 
@@ -1189,8 +1200,8 @@ INT_PTR CALLBACK PhpProcessThreadsDlgProc(
 
             if (dialogItem = PhBeginPropPageLayout(hwndDlg, propPageContext))
             {
-                PhAddPropPageLayoutItem(hwndDlg, threadsContext->StatusHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
-                PhAddPropPageLayoutItem(hwndDlg, threadsContext->SearchboxHandle, dialogItem, PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
+                PhAddPropPageLayoutItem(hwndDlg, threadsContext->StatusHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_BOTTOM | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
+                PhAddPropPageLayoutItem(hwndDlg, threadsContext->SearchboxHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
                 PhAddPropPageLayoutItem(hwndDlg, threadsContext->TreeNewHandle, dialogItem, PH_ANCHOR_ALL);
                 PhEndPropPageLayout(hwndDlg, propPageContext);
             }
@@ -1230,6 +1241,37 @@ INT_PTR CALLBACK PhpProcessThreadsDlgProc(
                             threadsContext->Provider
                             );
                         PhDereferenceObject(threadsContext->Provider);
+                    }
+                }
+                break;
+            case ID_THREAD_SHADOW_STACK:
+                {
+                    PPH_THREAD_ITEM threadItem = PhGetSelectedThreadItem(&threadsContext->ListContext);
+
+                    if (threadItem)
+                    {
+                        PhReferenceObject(threadsContext->Provider->SymbolProvider);
+                        PhShowThreadShadowStack(
+                            hwndDlg,
+                            threadsContext->Provider->ProcessId,
+                            threadItem->ThreadId,
+                            threadsContext->Provider->SymbolProvider
+                            );
+                        PhDereferenceObject(threadsContext->Provider->SymbolProvider);
+                    }
+                }
+                break;
+            case ID_THREAD_REGISTERS:
+                {
+                    PPH_THREAD_ITEM threadItem = PhGetSelectedThreadItem(&threadsContext->ListContext);
+
+                    if (threadItem)
+                    {
+                        PhShowThreadContextDialog(
+                            hwndDlg,
+                            threadsContext->Provider->ProcessId,
+                            threadItem->ThreadId
+                            );
                     }
                 }
                 break;
@@ -1743,7 +1785,7 @@ INT_PTR CALLBACK PhpProcessThreadsDlgProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(threadsContext->SearchboxHandle);
                     return TRUE;

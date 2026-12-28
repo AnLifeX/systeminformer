@@ -35,6 +35,50 @@ BOOLEAN NTAPI WepWindowTreeNewCallback(
     _In_ PVOID Context
     );
 
+static BOOLEAN WeWindowTreeFilterMatch(
+    _In_ PWE_WINDOW_NODE Node,
+    _In_ ULONG_PTR SearchMatchHandle
+    )
+{
+    if (Node->WindowHandle)
+    {
+        if (PhSearchControlMatchPointer(SearchMatchHandle, Node->WindowHandle))
+            return TRUE;
+    }
+
+    if (Node->WindowItem->WindowClassText)
+    {
+        if (PhSearchControlMatch(SearchMatchHandle, &Node->WindowItem->WindowClassText->sr))
+            return TRUE;
+    }
+
+    if (Node->WindowHandleString[0])
+    {
+        if (PhSearchControlMatchLongHintZ(SearchMatchHandle, Node->WindowHandleString))
+            return TRUE;
+    }
+
+    if (!PhIsNullOrEmptyString(Node->WindowItem->WindowText))
+    {
+        if (PhSearchControlMatch(SearchMatchHandle, &Node->WindowItem->WindowText->sr))
+            return TRUE;
+    }
+
+    if (!PhIsNullOrEmptyString(Node->ThreadString))
+    {
+        if (PhSearchControlMatch(SearchMatchHandle, &Node->ThreadString->sr))
+            return TRUE;
+    }
+
+    if (!PhIsNullOrEmptyString(Node->ModuleString))
+    {
+        if (PhSearchControlMatch(SearchMatchHandle, &Node->ModuleString->sr))
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
 /**
  * Callback for filtering window tree nodes.
  *
@@ -54,43 +98,7 @@ BOOLEAN WeWindowTreeFilterCallback(
     if (!context->SearchMatchHandle)
         return TRUE;
 
-    if (windowNode->WindowHandle)
-    {
-        if (PhSearchControlMatchPointer(context->SearchMatchHandle, windowNode->WindowHandle))
-            return TRUE;
-    }
-
-    if (windowNode->WindowItem->WindowClassText)
-    {
-        if (PhSearchControlMatch(context->SearchMatchHandle, &windowNode->WindowItem->WindowClassText->sr))
-            return TRUE;
-    }
-
-    if (windowNode->WindowHandleString[0])
-    {
-        if (PhSearchControlMatchLongHintZ(context->SearchMatchHandle, windowNode->WindowHandleString))
-            return TRUE;
-    }
-
-    if (!PhIsNullOrEmptyString(windowNode->WindowItem->WindowText))
-    {
-        if (PhSearchControlMatch(context->SearchMatchHandle, &windowNode->WindowItem->WindowText->sr))
-            return TRUE;
-    }
-
-    if (!PhIsNullOrEmptyString(windowNode->ThreadString))
-    {
-        if (PhSearchControlMatch(context->SearchMatchHandle, &windowNode->ThreadString->sr))
-            return TRUE;
-    }
-
-    if (!PhIsNullOrEmptyString(windowNode->ModuleString))
-    {
-        if (PhSearchControlMatch(context->SearchMatchHandle, &windowNode->ModuleString->sr))
-            return TRUE;
-    }
-
-    return FALSE;
+    return PhSearchControlMatchResult(context->SearchMatchHandle, WeWindowTreeFilterMatch(windowNode, context->SearchMatchHandle));
 }
 
 /**
@@ -199,6 +207,8 @@ VOID WeInitializeWindowTreeImageList(
     Context->EnableWindowVisible = !!PhGetIntegerSetting(SETTING_NAME_WINDOW_ENUM_NONVISIBLE);
     Context->HighlightMessageOnly = !!PhGetIntegerSetting(SETTING_NAME_WINDOW_HIGHLIGHT_MESSAGEONLY);
     Context->MessageOnlyWindowColor = PhGetIntegerSetting(SETTING_NAME_WINDOW_HIGHLIGHT_MESSAGEONLY_COLOR);
+    Context->HighlightDefaultIme = !!PhGetIntegerSetting(SETTING_NAME_WINDOW_HIGHLIGHT_DEFAULTIME);
+    Context->DefaultImeWindowColor = PhGetIntegerSetting(SETTING_NAME_WINDOW_HIGHLIGHT_DEFAULTIME_COLOR);
     Context->SelectorType = Selector->Type;
 
     if (Context->EnableIcons)
@@ -323,9 +333,9 @@ PPH_STRING WeGetClientIdName(
     BOOLEAN threadIsTerminated = FALSE;
 
     PhInitializeStringRef(&processNameStringRef, L"terminated process");
-    PhInitializeStringRef(&threadNameStringRef, L"terminated thread");
+    PhInitializeStringRef(&threadNameStringRef, L"Thread");
 
-    if (ClientId->UniqueProcess)
+    if (ClientId->UniqueProcess && !ClientId->UniqueThread)
     {
         HANDLE processHandle;
 
@@ -383,10 +393,11 @@ PPH_STRING WeGetClientIdName(
             )))
         {
             // Check if the thread is alive
-            PhGetThreadIsTerminated(threadHandle, &threadIsTerminated);
+            if (!NT_SUCCESS(PhGetThreadIsTerminated(threadHandle, &threadIsTerminated)))
+                threadIsTerminated = FALSE;
 
             // Use the name of the thread if available
-            if (NT_SUCCESS(PhGetThreadName(threadHandle, &threadName)))
+            if (NT_SUCCESS(PhGetThreadName(threadHandle, &threadName)) && !PhIsNullOrEmptyString(threadName))
             {
                 threadNameStringRef.Length = threadName->Length;
                 threadNameStringRef.Buffer = threadName->Buffer;
@@ -398,25 +409,7 @@ PPH_STRING WeGetClientIdName(
 
     // Combine everything
 
-    if (ClientId->UniqueProcess && ClientId->UniqueThread)
-    {
-        PH_FORMAT format[10];
-
-        // L"%s%.*s (%lu): %s%.*s (%lu)"
-        PhInitFormatS(&format[0], processIsTerminated ? L"Terminated " : L"");
-        PhInitFormatSR(&format[1], processNameStringRef);
-        PhInitFormatS(&format[2], L" (");
-        PhInitFormatU(&format[3], HandleToUlong(ClientId->UniqueProcess));
-        PhInitFormatS(&format[4], L"): ");
-        PhInitFormatS(&format[5], threadIsTerminated ? L"Terminated " : L"");
-        PhInitFormatSR(&format[6], threadNameStringRef);
-        PhInitFormatS(&format[7], L" (");
-        PhInitFormatU(&format[8], HandleToUlong(ClientId->UniqueThread));
-        PhInitFormatC(&format[9], L')');
-
-        result = PhFormat(format, RTL_NUMBER_OF(format), 0);
-    }
-    else if (ClientId->UniqueThread)
+    if (ClientId->UniqueThread)
     {
         PH_FORMAT format[5];
 
@@ -442,18 +435,6 @@ PPH_STRING WeGetClientIdName(
 
         result = PhFormat(format, RTL_NUMBER_OF(format), 0);
     }
-
-    //result = PhFormatString(
-    //    ClientId->UniqueThread ? L"%s%.*s (%lu): %s%.*s (%lu)" : L"%s%.*s (%lu)",
-    //    processIsTerminated ? L"Terminated " : L"",
-    //    processNameStringRef.Length / sizeof(WCHAR),
-    //    processNameStringRef.Buffer,
-    //    HandleToUlong(ClientId->UniqueProcess),
-    //    threadIsTerminated ? L"terminated " : L"",
-    //    threadNameStringRef.Length / sizeof(WCHAR),
-    //    threadNameStringRef.Buffer,
-    //    HandleToUlong(ClientId->UniqueThread)
-    //    );
 
     PhClearReference(&processName);
     PhClearReference(&threadName);
@@ -637,13 +618,17 @@ PWE_WINDOW_NODE WeFindWindowNode(
  * Updates a window node.
  *
  * \param[in] WindowNode The window node.
+ * \param[in] WindowItem The provider-owned window item.
  * \param[in] Context The window tree context.
  */
 VOID WeUpdateWindowNode(
     _In_ PWE_WINDOW_NODE WindowNode,
+    _In_ PWE_WINDOW_ITEM WindowItem,
     _In_ PWE_WINDOW_TREE_CONTEXT Context
     )
 {
+    PhSwapReference(&WindowNode->WindowItem, WindowItem);
+
     memset(WindowNode->TextCache, 0, sizeof(PH_STRINGREF) * WEWNTLC_MAXIMUM);
 
     PhInvalidateTreeNewNode(&WindowNode->Node, TN_CACHE_COLOR);
@@ -665,7 +650,7 @@ VOID WeInvalidateWindowTreeColors(
         PhInvalidateTreeNewNode(&windowNode->Node, TN_CACHE_COLOR);
     }
 
-    InvalidateRect(Context->TreeNewHandle, NULL, FALSE);
+    PhInvalidateRect(Context->TreeNewHandle, NULL, FALSE);
 }
 
 VOID WeSetWindowTreeIconsEnabled(
@@ -735,7 +720,7 @@ VOID WeSetWindowTreeIconsEnabled(
     }
 
     TreeNew_NodesStructured(Context->TreeNewHandle);
-    InvalidateRect(Context->TreeNewHandle, NULL, FALSE);
+    PhInvalidateRect(Context->TreeNewHandle, NULL, FALSE);
 }
 
 /**
@@ -885,9 +870,9 @@ VOID WeTickWindowNodes(
     if (!fullyInvalidated)
     {
         if (needsInvalidate)
-            InvalidateRect(TreeContext->TreeNewHandle, NULL, FALSE);
+            PhInvalidateRect(TreeContext->TreeNewHandle, NULL, FALSE);
         else
-            InvalidateRect(TreeContext->TreeNewHandle, NULL, FALSE);
+            PhInvalidateRect(TreeContext->TreeNewHandle, NULL, FALSE);
     }
 }
 
@@ -1148,6 +1133,11 @@ BOOLEAN NTAPI WepWindowTreeNewCallback(
                 getNodeColor->BackColor = context->MessageOnlyWindowColor;
             }
 
+            if (node->WindowItem->WindowDefaultIme && context->HighlightDefaultIme)
+            {
+                getNodeColor->BackColor = context->DefaultImeWindowColor;
+            }
+
             getNodeColor->Flags = TN_CACHE;
         }
         return TRUE;
@@ -1181,7 +1171,7 @@ BOOLEAN NTAPI WepWindowTreeNewCallback(
             switch (keyEvent->VirtualKey)
             {
             case 'C':
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                     SendMessage(context->ParentWindowHandle, WM_COMMAND, ID_WINDOW_COPY, 0);
                 break;
             }

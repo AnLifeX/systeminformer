@@ -20,16 +20,17 @@ BOOLEAN SearchWordMatchStringRefCallback(
     return PhSearchControlMatch(SearchMatchHandle, Text);
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN ProcessTreeFilterCallback(
+static BOOLEAN ServiceTreeFilterMatch(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    );
+
+static BOOLEAN ProcessTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_opt_ PVOID Context
     )
 {
     PPH_PROCESS_NODE processNode = (PPH_PROCESS_NODE)Node;
-
-    if (!SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(processNode->ProcessItem->ProcessName))
     {
@@ -336,8 +337,11 @@ BOOLEAN ProcessTreeFilterCallback(
                 // Search the service node
                 if (!PtrToUlong(Context) && (serviceNode = PhFindServiceNode(serviceItem)))
                 {
-                    if (ServiceTreeFilterCallback(&serviceNode->Node, UlongToPtr(TRUE)))
-                        return TRUE;
+                    if (ServiceTreeFilterMatch(&serviceNode->Node, UlongToPtr(TRUE)))
+                    {
+                        matched = TRUE;
+                        break;
+                    }
                 }
             }
         }
@@ -352,16 +356,12 @@ BOOLEAN ProcessTreeFilterCallback(
     return FALSE;
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN ServiceTreeFilterCallback(
+static BOOLEAN ServiceTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_opt_ PVOID Context
     )
 {
     PPH_SERVICE_NODE serviceNode = (PPH_SERVICE_NODE)Node;
-
-    if (!SearchMatchHandle)
-        return TRUE;
 
     if (PhSearchControlMatch(SearchMatchHandle, PhGetServiceTypeString(serviceNode->ServiceItem->Type)))
         return TRUE;
@@ -433,7 +433,7 @@ BOOLEAN ServiceTreeFilterCallback(
         // Search the process node
         if (!PtrToUlong(Context) && (processNode = PhFindProcessNode(serviceNode->ServiceItem->ProcessId)))
         {
-            if (ProcessTreeFilterCallback(&processNode->Node, UlongToPtr(TRUE)))
+            if (ProcessTreeFilterMatch(&processNode->Node, UlongToPtr(TRUE)))
                 return TRUE;
         }
     }
@@ -480,16 +480,12 @@ BOOLEAN ServiceTreeFilterCallback(
     return FALSE;
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN NetworkTreeFilterCallback(
+static BOOLEAN NetworkTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_opt_ PVOID Context
     )
 {
     PPH_NETWORK_NODE networkNode = (PPH_NETWORK_NODE)Node;
-
-    if (!SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(networkNode->ProcessNameText))
     {
@@ -580,10 +576,46 @@ BOOLEAN NetworkTreeFilterCallback(
         // Search the process node
         if (processNode = PhFindProcessNode(networkNode->NetworkItem->ProcessId))
         {
-            if (ProcessTreeFilterCallback(&processNode->Node, NULL))
+            if (ProcessTreeFilterMatch(&processNode->Node, NULL))
                 return TRUE;
         }
     }
 
     return FALSE;
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN ProcessTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    if (!SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(SearchMatchHandle, ProcessTreeFilterMatch(Node, Context));
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN ServiceTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    if (!SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(SearchMatchHandle, ServiceTreeFilterMatch(Node, Context));
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN NetworkTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    if (!SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(SearchMatchHandle, NetworkTreeFilterMatch(Node, Context));
 }

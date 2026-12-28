@@ -14,6 +14,7 @@
 #include <emenu.h>
 #include <cpysave.h>
 
+#include <shellapi.h>
 #include <shobjidl.h>
 
 DEFINE_GUID(CLSID_ShellLink, 0x00021401, 0x0000, 0x0000, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46);
@@ -31,7 +32,7 @@ PPH_STRING PvResolveShortcutTarget(
 
     targetFileName = NULL;
 
-    if (SUCCEEDED(CoCreateInstance(&CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER, &IID_IShellLinkW, &shellLink)))
+    if (SUCCEEDED(PhGetClassObject(L"shell32.dll", &CLSID_ShellLink, &IID_IShellLinkW, (PVOID*)&shellLink)))
     {
         if (SUCCEEDED(IShellLinkW_QueryInterface(shellLink, &IID_IPersistFile, &persistFile)))
         {
@@ -152,11 +153,11 @@ VOID PvHandleListViewNotifyForCopy(
         switch (keyDown->wVKey)
         {
         case 'C':
-            if (GetKeyState(VK_CONTROL) < 0)
+            if (PhGetKeyState(VK_CONTROL))
                 PvCopyListView(ListViewHandle);
             break;
         case 'A':
-            if (GetKeyState(VK_CONTROL) < 0)
+            if (PhGetKeyState(VK_CONTROL))
                 PhSetStateAllListViewItems(ListViewHandle, LVIS_SELECTED, LVIS_SELECTED);
             break;
         }
@@ -311,7 +312,7 @@ BOOLEAN PvGetListViewContextMenuPoint(
             Point->x = bounds.left + PhGetSystemMetrics(SM_CXSMICON, dpiValue) / 2;
             Point->y = bounds.top + PhGetSystemMetrics(SM_CYSMICON, dpiValue) / 2;
 
-            GetClientRect(ListViewHandle, &clientRect);
+            PhGetClientRect(ListViewHandle, &clientRect);
 
             if (Point->x < 0 || Point->y < 0 || Point->x >= clientRect.right || Point->y >= clientRect.bottom)
             {
@@ -320,7 +321,7 @@ BOOLEAN PvGetListViewContextMenuPoint(
                 Point->y = 0;
             }
 
-            ClientToScreen(ListViewHandle, Point);
+            PhClientToScreen(ListViewHandle, Point);
 
             return TRUE;
         }
@@ -328,7 +329,7 @@ BOOLEAN PvGetListViewContextMenuPoint(
 
     Point->x = 0;
     Point->y = 0;
-    ClientToScreen(ListViewHandle, Point);
+    PhClientToScreen(ListViewHandle, Point);
 
     return FALSE;
 }
@@ -357,7 +358,6 @@ VOID PvHandleListViewCommandCopy(
         if (PhGetSelectedListViewItemParams(ListViewHandle, &listviewItems, &numberOfItems))
         {
             menu = PhCreateEMenu();
-
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, USHRT_MAX, L"&Copy", NULL, NULL), ULONG_MAX);
             PvInsertCopyListViewEMenuItem(menu, USHRT_MAX, ListViewHandle);
 
@@ -414,7 +414,7 @@ VOID PvConfigTreeBorders(
     {
         PhSetWindowStyle(WindowHandle, WS_BORDER, 0);
         PhSetWindowExStyle(WindowHandle, WS_EX_CLIENTEDGE, 0);
-        SetWindowPos(WindowHandle, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        PhSetWindowFrameChanged(WindowHandle);
     }
 }
 
@@ -889,14 +889,14 @@ VOID PvSetListViewImageList(
         PhImageListSetIconSize(
             listViewImageList,
             2,
-            PhScaleToDisplay(20, dpiValue)
+            PhScaleToDisplay(PV_LISTVIEW_ROW_HEIGHT, dpiValue)
             );
     }
     else
     {
         if (listViewImageList = PhImageListCreate(
             2,
-            PhScaleToDisplay(20, dpiValue),
+            PhScaleToDisplay(PV_LISTVIEW_ROW_HEIGHT, dpiValue),
             ILC_MASK | ILC_COLOR32,
             1,
             1
@@ -914,15 +914,29 @@ VOID PvSetTreeViewImageList(
 {
     HIMAGELIST treeViewImageList;
     LONG dpiValue = PhGetWindowDpi(WindowHandle);
+    // SM_CXSMICON gives 16px, which reads small against the sidebar row height. (dmex)
+    LONG width = PhScaleToDisplay(PV_SIDEBAR_ICON_SIZE, dpiValue);
+    LONG height = PhScaleToDisplay(PV_SIDEBAR_ICON_SIZE, dpiValue);
+    PV_SECTION_ICON_INDEX i;
 
     if (treeViewImageList = PhImageListCreate(
-        2,
-        PhScaleToDisplay(24, dpiValue),
-        ILC_MASK | ILC_COLORDDB,
-        1,
-        1
+        width,
+        height,
+        ILC_MASK | ILC_COLOR32,
+        PV_SECTION_ICON_MAX,
+        4
         ))
     {
+        for (i = PV_SECTION_ICON_GENERAL; i < PV_SECTION_ICON_MAX; i++)
+        {
+            HICON icon = PvGetSectionIcon(i, width, height, dpiValue);
+            if (icon)
+            {
+                PhImageListAddIcon(treeViewImageList, icon);
+                DestroyIcon(icon);
+            }
+        }
+
         // Update the imagelist and return the previous handle.
         if (treeViewImageList = TreeView_SetImageList(
             TreeViewHandle,

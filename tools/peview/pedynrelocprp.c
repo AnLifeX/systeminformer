@@ -1159,7 +1159,7 @@ VOID PvInitializeDynRelocTree(
     PhAddTreeNewColumn(Context->TreeNewHandle, PV_DYNRELOC_TREE_COLUMN_SECTION, TRUE, L"Section", 80, PH_ALIGN_LEFT, 3, 0);
     PhAddTreeNewColumn(Context->TreeNewHandle, PV_DYNRELOC_TREE_COLUMN_SYMBOL, TRUE, L"Symbol", 260, PH_ALIGN_LEFT, 4, 0);
 
-    settings = PhGetStringSetting(L"ImageDynamicRelocationsTreeColumns");
+    settings = PhGetStringSetting(L"ImageDynamicRelocationsTreeListColumns");
     PhCmLoadSettings(Context->TreeNewHandle, &settings->sr);
     PhDereferenceObject(settings);
 
@@ -1173,7 +1173,7 @@ VOID PvDeleteDynRelocTree(
     PPH_STRING settings;
 
     settings = PhCmSaveSettings(Context->TreeNewHandle);
-    PhSetStringSetting2(L"ImageDynamicRelocationsTreeColumns", &settings->sr);
+    PhSetStringSetting2(L"ImageDynamicRelocationsTreeListColumns", &settings->sr);
     PhDereferenceObject(settings);
 
     PhDeleteTreeNewFilterSupport(&Context->FilterSupport);
@@ -1368,7 +1368,7 @@ BOOLEAN NTAPI PvDynRelocTreeNewCallback(
             case 'C':
                 {
                     // Ctrl+C copies every selected row (multi-select via click-drag / ctrl / shift).
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -1380,7 +1380,7 @@ BOOLEAN NTAPI PvDynRelocTreeNewCallback(
                 break;
             case 'A':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                         TreeNew_SelectRange(WindowHandle, 0, -1);
                 }
                 break;
@@ -1392,16 +1392,13 @@ BOOLEAN NTAPI PvDynRelocTreeNewCallback(
     return FALSE;
 }
 
-BOOLEAN PvDynRelocTreeFilterCallback(
+static BOOLEAN PvDynRelocTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_ PVOID Context
     )
 {
     PPV_PE_DYNRELOC_CONTEXT context = Context;
     PPV_DYNRELOC_NODE node = (PPV_DYNRELOC_NODE)Node;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->Rva) && PvSearchControlMatch(context->SearchMatchHandle, &node->Rva->sr))
         return TRUE;
@@ -1415,6 +1412,19 @@ BOOLEAN PvDynRelocTreeFilterCallback(
         return TRUE;
 
     return FALSE;
+}
+
+BOOLEAN PvDynRelocTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_ PVOID Context
+    )
+{
+    PPV_PE_DYNRELOC_CONTEXT context = Context;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvDynRelocTreeFilterMatch(Node, context));
 }
 
 // Makes every filter-matched row reachable: a match can sit several levels down (override -> Patch
@@ -1526,7 +1536,7 @@ INT_PTR CALLBACK PvpPeDynamicRelocationDlgProc(
             PvCreateSearchControl(
                 hwndDlg,
                 context->SearchHandle,
-                L"Search Relocations (Ctrl+K)",
+                L"Search DVRT (Ctrl+K)",
                 PvpPeDynRelocSearchControlCallback,
                 context
                 );
@@ -1679,7 +1689,7 @@ INT_PTR CALLBACK PvpPeDynamicRelocationDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;

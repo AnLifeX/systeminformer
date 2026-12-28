@@ -13,6 +13,7 @@
 #include <kphuser.h>
 #include <mapldr.h>
 #include <bcrypt.h>
+#include <phcrypt.h>
 
 #include <winsqlite/winsqlite3.h>
 
@@ -67,6 +68,8 @@ static PPH_STRING ScanRateLimitedString = NULL;
 static PPH_STRING ScanUnknownString = NULL;
 static PPH_STRING ScanFileTooLarge = NULL;
 static PPH_STRING ScanSubmittingString = NULL;
+static PPH_STRING ScanAnalyzingString = NULL;
+static PPH_STRING ScanSubmittedString = NULL;
 static const LONG64 ScanOKExpMin = (21LL * 24 * 60 * 60 * 10000000); // 21 days
 static const LONG64 ScanOKExpMax = (30LL * 24 * 60 * 60 * 10000000); // 30 days
 static const LONG64 ScanRateLmtExpMin = (4LL * 60 * 60 * 10000000); // 4 hours
@@ -74,6 +77,9 @@ static const LONG64 ScanRateLmtExpMax = (12LL * 60 * 60 * 10000000); // 12 hours
 static const LONG64 ScanRateLmtJitterMax = (60LL * 60 * 10000000); // 1 hour
 static const LONG64 ScanNoResponseExpMin = (5LL * 24 * 60 * 60 * 10000000); // 5 days
 static const LONG64 ScanNoResponseExpMax = (7LL * 24 * 60 * 60 * 10000000); // 7 days
+static const LONG64 ScanSubmittedExpMin = (30LL * 60 * 10000000); // 30 minutes
+static const LONG64 ScanSubmittedExpMax = (2LL * 60 * 60 * 10000000); // 2 hours
+static const ULONG ScanSubmitCheckDelays[] = { 6 * 1000, 12 * 1000, 24 * 1000, 48 * 1000, 96 * 1000 }; // 186 seconds total
 static LONG ScanVirusTotalUnauthorized = 0;
 static LONG ScanHybridAnalysisUnauthorized = 0;
 static LONG64 ScanVirusTotalRateLimitedUntil = 0;
@@ -303,6 +309,42 @@ VOID AdvanceRateLimitCutoff(
     } while (InterlockedCompareExchange64(Target, New, prev) != prev);
 }
 
+VOID ScanNoteVirusTotalHttpStatus(
+    _In_ ULONG HttpStatus
+    )
+{
+    LARGE_INTEGER systemTime;
+
+    if (HttpStatus == 429)
+    {
+        PhQuerySystemTime(&systemTime);
+        AdvanceRateLimitCutoff(&ScanVirusTotalRateLimitedUntil,
+            MakeExpiry(&systemTime, ScanRateLmtExpMin, ScanRateLmtExpMax));
+    }
+    else if (HttpStatus == 401 || HttpStatus == 403)
+    {
+        WriteRelease(&ScanVirusTotalUnauthorized, 1);
+    }
+}
+
+VOID ScanNoteHybridAnalysisHttpStatus(
+    _In_ ULONG HttpStatus
+    )
+{
+    LARGE_INTEGER systemTime;
+
+    if (HttpStatus == 429)
+    {
+        PhQuerySystemTime(&systemTime);
+        AdvanceRateLimitCutoff(&ScanHybridAnalysisRateLimitedUntil,
+            MakeExpiry(&systemTime, ScanRateLmtExpMin, ScanRateLmtExpMax));
+    }
+    else if (HttpStatus == 401 || HttpStatus == 403)
+    {
+        WriteRelease(&ScanHybridAnalysisUnauthorized, 1);
+    }
+}
+
 VOID SetScanResult(
     _In_ PSCAN_ITEM Item,
     _In_ PPH_STRING Result
@@ -468,6 +510,11 @@ VOID ApplyVirusTotalReport(
         WriteNoFence64(&Item->Expiry.QuadPart, LONG64_MAX);
         SetScanResult(Item, PhReferenceObject(ScanUnauthorizedString));
     }
+    else if (HttpStatus == 0) // No determinate answer
+    {
+        WriteNoFence64(&Item->Expiry.QuadPart, LONG64_MAX);
+        SetScanResult(Item, PhReferenceObject(ScanUnknownString));
+    }
     else
     {
         expiry.QuadPart = MakeExpiry(SystemTime, ScanNoResponseExpMin, ScanNoResponseExpMax);
@@ -623,6 +670,71 @@ VOID UpdateDBHybridAnalysis(
     PhDereferenceObject(iso);
 }
 
+VOID CacheVirusTotalReport(
+    _In_ PPH_STRING Hash,
+    _In_ ULONG HttpStatus,
+    _In_ ULONG64 Malicious,
+    _In_ ULONG64 Undetected
+    )
+{
+    LARGE_INTEGER systemTime;
+    LARGE_INTEGER expiry;
+
+    if (HttpStatus == 429 || HttpStatus == 401 || HttpStatus == 403)
+        return;
+
+    PhQuerySystemTime(&systemTime);
+
+    if (HttpStatus == 200)
+    {
+        expiry.QuadPart = MakeExpiry(&systemTime, ScanOKExpMin, ScanOKExpMax);
+        UpdateDBVirusTotal(Hash, HttpStatus, &expiry, Malicious, Undetected);
+    }
+    else
+    {
+        expiry.QuadPart = MakeExpiry(&systemTime, ScanNoResponseExpMin, ScanNoResponseExpMax);
+        UpdateDBVirusTotal(Hash, HttpStatus, &expiry, 0, 0);
+    }
+}
+
+VOID CacheHybridAnalysisReport(
+    _In_ PPH_STRING Hash,
+    _In_ ULONG HttpStatus,
+    _In_ ULONG64 MultiscanResult,
+    _In_opt_ PPH_STRING VxFamily,
+    _In_ ULONG64 ThreatScore,
+    _In_opt_ PPH_STRING Verdict
+    )
+{
+    LARGE_INTEGER systemTime;
+    LARGE_INTEGER expiry;
+    PPH_STRING vxFamily;
+    PPH_STRING verdict;
+
+    if (HttpStatus == 429 || HttpStatus == 401 || HttpStatus == 403)
+        return;
+
+    PhQuerySystemTime(&systemTime);
+
+    // UpdateDBHybridAnalysis binds both strings unconditionally.
+    vxFamily = VxFamily ? PhReferenceObject(VxFamily) : PhReferenceEmptyString();
+    verdict = Verdict ? PhReferenceObject(Verdict) : PhReferenceEmptyString();
+
+    if (HttpStatus == 200)
+    {
+        expiry.QuadPart = MakeExpiry(&systemTime, ScanOKExpMin, ScanOKExpMax);
+        UpdateDBHybridAnalysis(Hash, HttpStatus, &expiry, MultiscanResult, vxFamily, ThreatScore, verdict);
+    }
+    else
+    {
+        expiry.QuadPart = MakeExpiry(&systemTime, ScanNoResponseExpMin, ScanNoResponseExpMax);
+        UpdateDBHybridAnalysis(Hash, HttpStatus, &expiry, 0, vxFamily, 0, verdict);
+    }
+
+    PhDereferenceObject(vxFamily);
+    PhDereferenceObject(verdict);
+}
+
 BOOLEAN TryApplyHybridAnalysisCacheHit(
     _In_ PSCAN_ITEM Item,
     _In_ PLARGE_INTEGER SystemTime
@@ -653,6 +765,10 @@ BOOLEAN TryApplyHybridAnalysisCacheHit(
     else if (httpStatus == 429)
     {
         SetScanResult(Item, PhReferenceObject(ScanRateLimitedString));
+    }
+    else if (httpStatus == 202)
+    {
+        SetScanResult(Item, PhReferenceObject(ScanSubmittedString));
     }
     else
     {
@@ -728,14 +844,35 @@ VOID ApplyHybridAnalysisReport(
         WriteNoFence64(&Item->Expiry.QuadPart, LONG64_MAX);
         SetScanResult(Item, PhReferenceObject(ScanUnauthorizedString));
     }
+    else if (HttpStatus == 0) // No determinate answer
+    {
+        WriteNoFence64(&Item->Expiry.QuadPart, LONG64_MAX);
+        SetScanResult(Item, PhReferenceObject(ScanUnknownString));
+    }
     else if (HttpStatus == 404 &&
              FlagOn(Item->Flags, SCAN_FLAG_SUBMIT) &&
-             !ReadAcquire8(&Item->FileHash->Submitted))
+             (FlagOn(Item->Flags, SCAN_FLAG_RESCAN) ||
+              !ReadAcquire8(&Item->FileHash->Submitted)))
     {
         SetScanResult(Item, PhReferenceObject(ScanSubmittingString));
         PhReferenceObject(Item);
         if (!RtlInterlockedPushEntrySList(&ScanItemSubmitQueueListHead, &Item->Entry))
             PhQueueItemWorkQueue(&ScanItemSubmitWorkQueue, ScanItemSubmitWorkerRoutine, NULL);
+    }
+    else if (HttpStatus == 404 && FlagOn(Item->Flags, SCAN_FLAG_SUBMITTED))
+    {
+        PPH_STRING empty1 = PhReferenceEmptyString();
+        PPH_STRING empty2 = PhReferenceEmptyString();
+
+        expiry.QuadPart = MakeExpiry(SystemTime, ScanSubmittedExpMin, ScanSubmittedExpMax);
+
+        WriteNoFence64(&Item->Expiry.QuadPart, expiry.QuadPart);
+        SetScanResult(Item, PhReferenceObject(ScanSubmittedString));
+
+        UpdateDBHybridAnalysis(Item->FileHash->Sha256, 202, &expiry, 0, empty1, 0, empty2);
+
+        PhDereferenceObject(empty1);
+        PhDereferenceObject(empty2);
     }
     else
     {
@@ -787,6 +924,11 @@ VOID ProcessHybridAnalysis(
             {
                 WriteNoFence64(&Item->Expiry.QuadPart, expiry.QuadPart);
                 SetScanResult(Item, PhReferenceObject(ScanRateLimitedString));
+            }
+            else if (httpStatus == 202) // Accepted
+            {
+                WriteNoFence64(&Item->Expiry.QuadPart, expiry.QuadPart);
+                SetScanResult(Item, PhReferenceObject(ScanSubmittedString));
             }
             else
             {
@@ -1263,7 +1405,7 @@ VOID ProcessScanItemsSubmit(
     )
 {
     PPH_STRING* ids = PhAllocateZero(sizeof(PPH_STRING) * Count);
-    LARGE_INTEGER deadline;
+    PBOOLEAN gated = PhAllocateZero(sizeof(BOOLEAN) * Count);
 
     for (ULONG i = 0; i < Count; i++)
     {
@@ -1282,6 +1424,8 @@ VOID ProcessScanItemsSubmit(
         if (InterlockedExchange8(&item->FileHash->SubmitGate, TRUE))
             continue;
 
+        gated[i] = TRUE;
+
         if (NT_SUCCESS(HybridAnalysisSubmitFile(
             item->FileHash->FileName,
             ScanHybridAnalysisPAT,
@@ -1290,19 +1434,29 @@ VOID ProcessScanItemsSubmit(
             )))
         {
             if (!finished)
+            {
                 ids[i] = PhReferenceObject(id);
+                SetScanResult(item, PhReferenceObject(ScanAnalyzingString));
+            }
         }
 
         PhClearReference(&id);
     }
 
-    PhQuerySystemTime(&deadline);
-    deadline.QuadPart += UInt32x32To64(ScanSubmitTimeout, PH_TICKS_PER_SEC);
-
-    for (;;)
+    for (ULONG check = 0; check < RTL_NUMBER_OF(ScanSubmitCheckDelays); check++)
     {
         BOOLEAN pending = FALSE;
-        LARGE_INTEGER systemTime;
+
+        for (ULONG i = 0; i < Count; i++)
+        {
+            if (ids[i])
+                pending = TRUE;
+        }
+
+        if (!pending)
+            break;
+
+        PhDelayExecution(ScanSubmitCheckDelays[check]);
 
         for (ULONG i = 0; i < Count; i++)
         {
@@ -1311,6 +1465,12 @@ VOID ProcessScanItemsSubmit(
             if (!ids[i])
                 continue;
 
+            if (ReadAcquire8(&Items[i]->Abort))
+            {
+                PhClearReference(&ids[i]);
+                continue;
+            }
+
             if (NT_SUCCESS(HybridAnalysisSubmitFinished(
                 ids[i],
                 ScanHybridAnalysisPAT,
@@ -1318,32 +1478,25 @@ VOID ProcessScanItemsSubmit(
                 )))
             {
                 if (!finished)
-                {
-                    pending = TRUE;
                     continue;
-                }
             }
 
             PhClearReference(&ids[i]);
         }
-
-        if (!pending)
-            break;
-
-        PhQuerySystemTime(&systemTime);
-        if (systemTime.QuadPart >= deadline.QuadPart)
-            break;
-
-        PhDelayExecution(500);
     }
 
     for (ULONG i = 0; i < Count; i++)
     {
         PSCAN_ITEM item = Items[i];
 
+        if (gated[i])
+            WriteRelease8(&item->FileHash->SubmitGate, FALSE);
+
         if (ReadAcquire8(&item->Abort))
             continue;
 
+        ClearFlag(item->Flags, SCAN_FLAG_SUBMIT);
+        SetFlag(item->Flags, SCAN_FLAG_SUBMITTED);
         WriteRelease8(&item->FileHash->Submitted, TRUE);
         PhReferenceObject(item);
         if (!RtlInterlockedPushEntrySList(&ScanItemQueueListHead, &item->Entry))
@@ -1353,6 +1506,7 @@ VOID ProcessScanItemsSubmit(
     for (ULONG i = 0; i < Count; i++)
         PhClearReference(&ids[i]);
 
+    PhFree(gated);
     PhFree(ids);
 }
 
@@ -2220,6 +2374,8 @@ BOOLEAN InitializeScanning(
     ScanRateLimitedString = PhCreateString(L"Rate limited...");
     ScanFileTooLarge = PhCreateString(L"File too large");
     ScanSubmittingString = PhCreateString(L"Submitting...");
+    ScanAnalyzingString = PhCreateString(L"Analyzing...");
+    ScanSubmittedString = PhCreateString(L"Submitted");
 
     result = FALSE;
     if (!!SystemInformer_IsPortableMode())

@@ -58,11 +58,16 @@ NTSTATUS UpdateShellExecute(
         NULL
         );
 
-    if (NT_SUCCESS(status))
+    PhDereferenceObject(parameters);
+
+    if (Context->SetupFileHandle)
     {
         NtClose(Context->SetupFileHandle);
         Context->SetupFileHandle = NULL;
+    }
 
+    if (NT_SUCCESS(status))
+    {
         Context->Cleanup = FALSE;
 
         SystemInformer_Destroy();
@@ -106,7 +111,7 @@ BOOLEAN UpdateCheckDirectoryElevationRequired(
         &fileHandle,
         &fileName->sr,
         FILE_GENERIC_WRITE | DELETE,
-        FILE_ATTRIBUTE_NORMAL,
+        FILE_ATTRIBUTE_TEMPORARY,
         FILE_SHARE_READ | FILE_SHARE_DELETE,
         FILE_OPEN_IF,
         FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT | FILE_DELETE_ON_CLOSE
@@ -279,12 +284,19 @@ PPH_STRING UpdateWindowsString(
             if (rootBlock = PhGetFileVersionFixedInfo(versionInfo))
             {
                 PH_FORMAT format[5];
+                PCWSTR bitness;
+
+#ifdef _WIN64
+                bitness = L"_64";
+#else
+                bitness = PhIsExecutingInWow64() ? L"_64" : L"_32";
+#endif
 
                 PhInitFormatS(&format[0], L"SystemInformer-OsBuild: ");
                 PhInitFormatU(&format[1], HIWORD(rootBlock->dwFileVersionLS));
                 PhInitFormatC(&format[2], '.');
                 PhInitFormatU(&format[3], LOWORD(rootBlock->dwFileVersionLS));
-                PhInitFormatS(&format[4], PhIsExecutingInWow64() ? L"_64" : L"_32");
+                PhInitFormatS(&format[4], bitness);
 
                 buildString = PhFormat(format, RTL_NUMBER_OF(format), 0);
             }

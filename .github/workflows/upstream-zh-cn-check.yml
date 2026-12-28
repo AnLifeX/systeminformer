@@ -1,4 +1,17 @@
-name: 'zh-CN upstream check and release'
+name: 'zh-CN upstream sync'
+
+# 1. sync:  mirror official master into the `upstream` branch. This always runs and never
+#           depends on whether the localized branch can be merged.
+# 2. merge: merge the newest upstream commit that passed upstream's own msbuild CI into `zh-CN`,
+#           run the full localization checks and push. Upstream master does not always compile.
+#           The push triggers `zh-CN build`; the merge commit carries `[release]` so a new
+#           localized release is published. Conflicts or localization drift fail this job only:
+#           `zh-CN` is left untouched and the next scheduled run retries.
+#
+# Pushing upstream history includes upstream changes to .github/workflows, which GITHUB_TOKEN is
+# not allowed to push, and pushes made with GITHUB_TOKEN never trigger other workflows. Both jobs
+# therefore push with the UPSTREAM_SYNC_TOKEN secret: a fine-grained personal access token for
+# this repository with "Contents: Read and write" and "Workflows: Read and write".
 
 on:
   schedule:
@@ -6,98 +19,69 @@ on:
       timezone: 'Australia/Perth'
   workflow_dispatch:
     inputs:
-      force:
-        description: 'Run the compatibility check even when the upstream commit was already checked'
+      release:
+        description: 'Publish a release after a successful merge'
         required: false
-        default: false
+        default: true
         type: boolean
 
 concurrency:
-  group: zh-cn-upstream-check
+  group: zh-cn-upstream-sync
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  UPSTREAM_REPOSITORY: https://github.com/winsiderss/systeminformer.git
 
 jobs:
-  detect:
+  sync:
     runs-on: ubuntu-latest
     outputs:
-      check_needed: ${{ steps.detect.outputs.check_needed }}
-      release_needed: ${{ steps.detect.outputs.release_needed }}
-      latest_tag: ${{ steps.detect.outputs.latest_tag }}
-      latest_tag_sha: ${{ steps.detect.outputs.latest_tag_sha }}
-      upstream_sha: ${{ steps.detect.outputs.upstream_sha }}
+      upstream_sha: ${{ steps.mirror.outputs.upstream_sha }}
     steps:
-      - name: Checkout zh-CN with history
+      - name: Require the sync token
+        shell: bash
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+        run: |
+          if [[ -z "$UPSTREAM_SYNC_TOKEN" ]]; then
+            echo '::error::Secret UPSTREAM_SYNC_TOKEN is missing. Create a fine-grained token for this repository with Contents and Workflows read/write access.'
+            exit 1
+          fi
+
+      - name: Checkout repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # 6.0.3
         with:
           ref: zh-CN
+          # Full history: pushing upstream commits from a shallow clone can be rejected.
           fetch-depth: 0
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
 
-      - name: Fetch official upstream and release state
+      - name: Mirror official master into upstream
+        id: mirror
         shell: bash
         run: |
           set -euo pipefail
-          git remote add official https://github.com/winsiderss/systeminformer.git
-          git fetch --no-tags official \
-            '+refs/heads/master:refs/remotes/official/master' \
-            '+refs/tags/v*:refs/tags/upstream/v*'
-          git fetch --no-tags origin automation/upstream-check:refs/remotes/origin/automation/upstream-check || true
-
-      - name: Detect upstream commits and release tags
-        id: detect
-        shell: bash
-        env:
-          FORCE_CHECK: ${{ inputs.force || false }}
-        run: |
-          set -euo pipefail
+          git remote add official "$UPSTREAM_REPOSITORY"
+          git fetch --no-tags official '+refs/heads/master:refs/remotes/official/master'
           upstream_sha="$(git rev-parse official/master)"
-          latest_tag="$(git for-each-ref --sort=-version:refname --format='%(refname:strip=3)' 'refs/tags/upstream/v*' | head -n 1)"
-          if [[ ! "$latest_tag" =~ ^v[0-9]+(\.[0-9]+)+$ ]]; then
-            echo "Unable to determine the latest official upstream release tag." >&2
-            exit 1
-          fi
-          latest_tag_sha="$(git rev-list -n 1 "refs/tags/upstream/$latest_tag")"
+          mirror_sha="$(git ls-remote origin refs/heads/upstream | cut -f1)"
 
-          state='{}'
-          if git show-ref --verify --quiet refs/remotes/origin/automation/upstream-check; then
-            state="$(git show origin/automation/upstream-check:.github/upstream-zh-cn-state.json 2>/dev/null || printf '{}')"
+          if [[ "$mirror_sha" == "$upstream_sha" ]]; then
+            echo "upstream is already at $upstream_sha"
+          else
+            # A pure mirror: follow upstream even if its history was rewritten.
+            git push --force origin "$upstream_sha:refs/heads/upstream"
+            echo "upstream: ${mirror_sha:-<none>} -> $upstream_sha"
           fi
 
-          checked_sha="$(jq -r '.checked_master_sha // .upstream_sha // empty' <<<"$state")"
-          released_tag="$(jq -r '.released_upstream_tag // .upstream_version_tag // empty' <<<"$state")"
-          released_sha="$(jq -r '.released_upstream_sha // empty' <<<"$state")"
-
-          master_changed=false
-          release_needed=false
-          if [[ "$upstream_sha" != "$checked_sha" || "$FORCE_CHECK" == 'true' ]]; then
-            master_changed=true
-          fi
-          if [[ "$latest_tag" != "$released_tag" || ( -n "$released_sha" && "$latest_tag_sha" != "$released_sha" ) ]]; then
-            release_needed=true
-          fi
-
-          check_needed=false
-          if [[ "$master_changed" == 'true' || "$release_needed" == 'true' ]]; then
-            check_needed=true
-          fi
-
-          echo "check_needed=$check_needed" >> "$GITHUB_OUTPUT"
-          echo "release_needed=$release_needed" >> "$GITHUB_OUTPUT"
-          echo "latest_tag=$latest_tag" >> "$GITHUB_OUTPUT"
-          echo "latest_tag_sha=$latest_tag_sha" >> "$GITHUB_OUTPUT"
           echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
-          echo "official master: $upstream_sha"
-          echo "latest official tag: $latest_tag ($latest_tag_sha)"
-          echo "checked master: ${checked_sha:-<none>}"
-          echo "released tag: ${released_tag:-<none>} (${released_sha:-<none>})"
-          echo "compatibility check needed: $check_needed"
-          echo "automatic release needed: $release_needed"
+          echo "Official master: \`$upstream_sha\`" >> "$GITHUB_STEP_SUMMARY"
 
-  check:
-    needs: detect
-    if: needs.detect.outputs.check_needed == 'true'
+  merge:
+    needs: sync
     runs-on: ubuntu-latest
     steps:
       - name: Checkout zh-CN with history
@@ -105,90 +89,118 @@ jobs:
         with:
           ref: zh-CN
           fetch-depth: 0
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
 
-      - name: Fetch official upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-          git remote add official https://github.com/winsiderss/systeminformer.git
-          git fetch --no-tags official \
-            '+refs/heads/master:refs/remotes/official/master' \
-            '+refs/tags/v*:refs/tags/upstream/v*'
-          git fetch --no-tags origin automation/upstream-check:refs/remotes/origin/automation/upstream-check || true
-
-      - name: Create upstream candidate
+      - name: Select the newest upstream commit that compiles
+        id: select
         shell: bash
         env:
-          RELEASE_NEEDED: ${{ needs.detect.outputs.release_needed }}
-          LATEST_TAG: ${{ needs.detect.outputs.latest_tag }}
+          GH_TOKEN: ${{ github.token }}
+          MIRROR_SHA: ${{ needs.sync.outputs.upstream_sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin '+refs/heads/upstream:refs/remotes/origin/upstream'
+          candidates="$(gh api 'repos/winsiderss/systeminformer/actions/workflows/msbuild.yml/runs?branch=master&event=push&status=success&per_page=50' --jq '.workflow_runs[].head_sha')"
+
+          selected=''
+          for sha in $candidates; do
+            if git merge-base --is-ancestor "$sha" "$MIRROR_SHA" 2>/dev/null; then
+              selected="$sha"
+              break
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo '::error::No recent upstream commit passed the upstream msbuild workflow.'
+            exit 1
+          fi
+
+          skipped="$(git rev-list --count "$selected..$MIRROR_SHA")"
+          echo "upstream_sha=$selected" >> "$GITHUB_OUTPUT"
+          echo "Newest upstream commit that compiles: \`$selected\` ($skipped newer commits skipped)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Merge upstream into zh-CN
+        id: merge
+        shell: bash
+        env:
+          UPSTREAM_SHA: ${{ steps.select.outputs.upstream_sha }}
+          RELEASE: ${{ github.event_name == 'schedule' || inputs.release }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch --force-create automation/upstream-check origin/zh-CN
-          if [[ "$RELEASE_NEEDED" == 'true' ]]; then
-            git merge --no-ff --no-edit "refs/tags/upstream/$LATEST_TAG"
-          else
-            git merge --no-ff --no-edit official/master
+
+          if git merge-base --is-ancestor "$UPSTREAM_SHA" HEAD; then
+            echo 'zh-CN already contains the latest usable upstream commit.'
+            echo 'zh-CN already contains the latest usable upstream commit; nothing to merge.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'merged=false' >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
+          new_commits="$(git rev-list --count "HEAD..$UPSTREAM_SHA")"
+          if ! git merge --no-ff --no-commit "$UPSTREAM_SHA"; then
+            {
+              echo "### Upstream merge conflict"
+              echo
+              echo "Merging \`$UPSTREAM_SHA\` ($new_commits new upstream commits) into \`zh-CN\` conflicts."
+              echo "\`upstream\` is already updated; \`zh-CN\` was not changed. Conflicting files:"
+              echo
+              git diff --name-only --diff-filter=U | sed 's/^/- `/; s/$/`/'
+              echo
+              echo 'Resolve locally:'
+              echo
+              echo '```'
+              echo "git fetch origin && git switch zh-CN && git merge $UPSTREAM_SHA"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            git diff --name-only --diff-filter=U | while IFS= read -r file; do
+              echo "::error file=$file::Merge conflict with upstream $UPSTREAM_SHA"
+            done
+            git merge --abort
+            exit 1
+          fi
+
+          message_args=(-m "Merge upstream ${UPSTREAM_SHA:0:9} into zh-CN" -m "Upstream: winsiderss/systeminformer@$UPSTREAM_SHA ($new_commits new commits)")
+          if [[ "$RELEASE" == 'true' ]]; then
+            message_args+=(-m '[release]')
+          fi
+          git commit --no-edit "${message_args[@]}"
+          echo 'merged=true' >> "$GITHUB_OUTPUT"
+          echo "Merged $new_commits upstream commits (release: $RELEASE)." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Test localization tool
+        if: steps.merge.outputs.merged == 'true'
         run: python -m unittest discover -s tools/localization/tests -v
 
       - name: Check upstream source contexts and visible text coverage
+        if: steps.merge.outputs.merged == 'true'
+        shell: bash
         run: |
+          set -euo pipefail
           python tools/localization/localize.py check --state source
-          python tools/localization/localize.py audit
+          audit="$(python tools/localization/localize.py audit)"
+          printf '%s\n' "$audit"
+          summary="$(printf '%s\n' "$audit" | tail -n 1)"
+          if [[ "$summary" =~ uncovered=([0-9]+) ]] && (( BASH_REMATCH[1] > 0 )); then
+            echo "::warning::$summary (new upstream UI text stays in English until translated)"
+            {
+              echo
+              echo "Untranslated upstream UI text: ${BASH_REMATCH[1]} strings. Run \`localize.py audit\` locally to list them."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Apply and verify Simplified Chinese localization
+        if: steps.merge.outputs.merged == 'true'
         run: |
           python tools/localization/localize.py apply
           python tools/localization/localize.py check --state translated
           git diff --check
+          python tools/localization/localize.py revert
+          git diff --exit-code
 
-      - name: Publish checked upstream candidate for automatic release
-        if: needs.detect.outputs.release_needed == 'true'
+      - name: Push merged zh-CN
+        if: steps.merge.outputs.merged == 'true'
         shell: bash
-        env:
-          LATEST_TAG: ${{ needs.detect.outputs.latest_tag }}
         run: |
           set -euo pipefail
-          git restore --source=HEAD --staged --worktree -- .
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit --allow-empty -m "ci: sync official upstream $LATEST_TAG [upstream-release:$LATEST_TAG] [release]"
-          git push --force-with-lease origin HEAD:zh-CN
-
-      - name: Record successful compatibility check
-        if: needs.detect.outputs.release_needed != 'true'
-        shell: bash
-        env:
-          UPSTREAM_SHA: ${{ needs.detect.outputs.upstream_sha }}
-          LATEST_TAG: ${{ needs.detect.outputs.latest_tag }}
-          LATEST_TAG_SHA: ${{ needs.detect.outputs.latest_tag_sha }}
-        run: |
-          set -euo pipefail
-          git restore --source=HEAD --staged --worktree -- .
-          git switch --force-create automation/upstream-check origin/automation/upstream-check
-          mkdir -p .github
-          state='{}'
-          if [[ -f .github/upstream-zh-cn-state.json ]]; then
-            state="$(cat .github/upstream-zh-cn-state.json)"
-          fi
-          jq \
-            --arg master_sha "$UPSTREAM_SHA" \
-            --arg tag "$LATEST_TAG" \
-            --arg tag_sha "$LATEST_TAG_SHA" \
-            '.checked_master_sha = $master_sha |
-             .checked_upstream_tag = $tag |
-             .checked_upstream_sha = $tag_sha |
-             .upstream_sha = $master_sha |
-             .upstream_version_tag = $tag |
-             if (.released_upstream_tag // "") == "" then
-               .released_upstream_tag = $tag | .released_upstream_sha = $tag_sha
-             else . end' <<<"$state" > .github/upstream-zh-cn-state.json
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .github/upstream-zh-cn-state.json
-          git commit --allow-empty -m "ci: record checked upstream $LATEST_TAG"
-          git push --force-with-lease origin HEAD:automation/upstream-check
+          # Plain push: if zh-CN moved during the run this fails and the next run retries.
+          git push origin HEAD:zh-CN

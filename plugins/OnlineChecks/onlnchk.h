@@ -24,6 +24,8 @@
 #include "resource.h"
 
 #define PLUGIN_NAME L"OnlineChecks"
+
+#include <onlinechecksintf.h>
 #define SETTING_NAME_SCAN_ENABLED (PLUGIN_NAME L".EnableScanning")
 #define SETTING_NAME_HYBRIDANALYSIS_LOOKUPS_ENABLED (PLUGIN_NAME L".HybridAnalysisEnableLookups")
 #define SETTING_NAME_HYBRIDANALYSIS_SUBMIT_ENABLED (PLUGIN_NAME L".HybridAnalysisEnableAutoSubmit")
@@ -32,7 +34,6 @@
 #define SETTING_NAME_PARTNER_PROMPT_SHOWN (PLUGIN_NAME L".PartnerPromptShown")
 #define SETTING_NAME_SCAN_MAX_FILE_SIZE (PLUGIN_NAME L".ScanMaxFileSize")
 #define SETTING_NAME_SCAN_STARTUP_DELAY (PLUGIN_NAME L".ScanStartupDelay")
-#define SETTING_NAME_SCAN_SUBMIT_TIMEOUT (PLUGIN_NAME L".ScanSubmitTimeout")
 #define SETTING_NAME_VIRUSTOTAL_DEFAULT_ACTION (PLUGIN_NAME L".VirusTotalDefaultAction")
 #define SETTING_NAME_VIRUSTOTAL_DEFAULT_PAT (PLUGIN_NAME L".VirusTotalDefaultPAT")
 #define SETTING_NAME_HYBRIDANALYSIS_DEFAULT_PAT (PLUGIN_NAME L".HybridAnalysisDefaultPAT")
@@ -46,7 +47,6 @@
 
 extern PPH_PLUGIN PluginInstance;
 extern ULONG ScanMaxFileSize;
-extern ULONG ScanSubmitTimeout;
 
 typedef struct _SERVICE_INFO
 {
@@ -163,6 +163,14 @@ VOID NTAPI OptionsSettingsUpdatedCallback(
     );
 
 // exclude.c
+
+VOID ScanNoteVirusTotalHttpStatus(
+    _In_ ULONG HttpStatus
+    );
+
+VOID ScanNoteHybridAnalysisHttpStatus(
+    _In_ ULONG HttpStatus
+    );
 
 VOID ScanLoadExclusions(
     VOID
@@ -439,6 +447,38 @@ NTSTATUS HybridAnalysisSubmitFinished(
 #define MENUITEM_VIRUSTOTAL_SCAN_SERVICE 204
 #define MENUITEM_HYBRIDANALYSIS_SCAN_SERVICE 205
 
+BOOLEAN QueryDBVirusTotal(
+    _In_ PPH_STRING Hash,
+    _Out_ PULONG HttpStatus,
+    _Out_ PLARGE_INTEGER Expiry,
+    _Out_ PULONG64 Malicious,
+    _Out_ PULONG64 Undetected
+    );
+
+BOOLEAN QueryDBHybridAnalysis(
+    _In_ PPH_STRING Hash,
+    _Out_ PULONG HttpStatus,
+    _Out_ PLARGE_INTEGER Expiry,
+    _Out_ PULONG64 MultiscanResult,
+    _Out_ PPH_STRING* VxFamily
+    );
+
+VOID CacheVirusTotalReport(
+    _In_ PPH_STRING Hash,
+    _In_ ULONG HttpStatus,
+    _In_ ULONG64 Malicious,
+    _In_ ULONG64 Undetected
+    );
+
+VOID CacheHybridAnalysisReport(
+    _In_ PPH_STRING Hash,
+    _In_ ULONG HttpStatus,
+    _In_ ULONG64 MultiscanResult,
+    _In_opt_ PPH_STRING VxFamily,
+    _In_ ULONG64 ThreatScore,
+    _In_opt_ PPH_STRING Verdict
+    );
+
 BOOLEAN InitializeScanning(
     VOID
     );
@@ -458,6 +498,7 @@ VOID InitializeScanContext(
 #define SCAN_FLAG_RESCAN        0x00000001
 #define SCAN_FLAG_LOCAL_ONLY    0x00000002
 #define SCAN_FLAG_SUBMIT        0x00000004
+#define SCAN_FLAG_SUBMITTED     0x00000008
 
 typedef
 _Function_class_(SCAN_COMPLETE_CALLBACK)

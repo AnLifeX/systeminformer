@@ -490,7 +490,7 @@
       "context": "\"{text}\"",
       "items": [
         { "id": "general", "source": "General", "translation": "常规", "expected": 6 },
-        { "id": "permissions", "source": "Permissions", "translation": "权限", "expected": 4 },
+        { "id": "permissions", "source": "Permissions", "translation": "权限", "expected": 5 },
         { "id": "terminate", "source": "Terminate", "translation": "终止", "expected": 3 },
         { "id": "file", "source": "File", "translation": "文件", "expected": 2 },
         { "id": "version", "source": "Version:", "translation": "版本：", "expected": 3 },
@@ -511,10 +511,10 @@
         { "id": "threads", "source": "Threads", "translation": "线程", "expected": 2 },
         { "id": "handles", "source": "Handles", "translation": "句柄", "expected": 2 },
         { "id": "environment", "source": "Environment", "translation": "环境" },
-        { "id": "refresh", "source": "Refresh", "translation": "刷新", "expected": 17 },
+        { "id": "refresh", "source": "Refresh", "translation": "刷新", "expected": 18 },
         { "id": "options", "source": "Options", "translation": "选项", "expected": 12 },
         { "id": "copy", "source": "Copy", "translation": "复制", "expected": 6 },
-        { "id": "close", "source": "Close", "translation": "关闭", "expected": 24 },
+        { "id": "close", "source": "Close", "translation": "关闭", "expected": 26 },
         { "id": "about", "source": "About", "translation": "关于" },
         { "id": "diagnostics", "source": "Diagnostics", "translation": "诊断" },
         { "id": "type", "source": "Type:", "translation": "类型：", "expected": 4 },
@@ -531,7 +531,7 @@
         { "id": "find", "source": "Find", "translation": "查找", "expected": 2 },
         { "id": "attach-process", "source": "Attach to Process", "translation": "附加到进程" },
         { "id": "attach", "source": "Attach", "translation": "附加" },
-        { "id": "cancel", "source": "Cancel", "translation": "取消", "expected": 23 },
+        { "id": "cancel", "source": "Cancel", "translation": "取消", "expected": 25 },
         { "id": "thread-stack", "source": "Thread Stack", "translation": "线程堆栈" },
         { "id": "thread-stacks", "source": "Thread Stacks", "translation": "线程堆栈列表" },
         { "id": "users-list", "source": "Users List", "translation": "用户列表" },
@@ -551,7 +551,7 @@
         { "id": "please-wait", "source": "Please wait...", "translation": "请稍候..." },
         { "id": "pagefiles", "source": "Pagefiles", "translation": "页面文件" },
         { "id": "owner", "source": "Owner:", "translation": "所有者：", "expected": 2 },
-        { "id": "name", "source": "Name:", "translation": "名称：", "expected": 7 },
+        { "id": "name", "source": "Name:", "translation": "名称：", "expected": 9 },
         { "id": "statistics", "source": "Statistics", "translation": "统计信息", "expected": 2 },
         { "id": "memory", "source": "Memory", "translation": "内存", "expected": 5 },
         { "id": "affinity", "source": "Affinity", "translation": "处理器相关性" },
@@ -560,7 +560,7 @@
         { "id": "system-information", "source": "System Information", "translation": "系统信息" },
         { "id": "message", "source": "Message", "translation": "消息" },
         { "id": "title", "source": "Title:", "translation": "标题：" },
-        { "id": "text", "source": "Text:", "translation": "文本：", "expected": 2 },
+        { "id": "text", "source": "Text:", "translation": "文本：", "expected": 3 },
         { "id": "session-properties", "source": "Session Properties", "translation": "会话属性" },
         { "id": "monitor", "source": "Monitor", "translation": "监视器" },
         { "id": "pause", "source": "Pause", "translation": "暂停", "expected": 2 },
@@ -603,8 +603,8 @@
         { "id": "properties", "source": "Properties", "translation": "属性" },
         { "id": "select-process", "source": "Select a Process", "translation": "选择进程" },
         { "id": "services", "source": "Services", "translation": "服务", "expected": 2 },
-        { "id": "ok", "source": "OK", "translation": "确定", "expected": 20 },
-        { "id": "view", "source": "View", "translation": "查看", "expected": 4 },
+        { "id": "ok", "source": "OK", "translation": "确定", "expected": 21 },
+        { "id": "view", "source": "View", "translation": "查看", "expected": 5 },
         { "id": "panel-layout", "source": "Panel layout", "translation": "面板布局", "expected": 4 },
         { "id": "graph-layout", "source": "Graph layout", "translation": "图表布局", "expected": 3 },
         { "id": "input-prompt", "source": "Input Prompt", "translation": "输入提示", "expected": 3 },
@@ -623,9 +623,9 @@
         { "id": "user-sid", "source": "User SID:", "translation": "用户 SID：", "expected": 2 },
         { "id": "image-file-name", "source": "Image file name:", "translation": "映像文件名：", "expected": 2 },
         { "id": "signaled", "source": "Signaled:", "translation": "已触发：", "expected": 2 },
-        { "id": "value", "source": "Value:", "translation": "值：", "expected": 2 },
-        { "id": "delete", "source": "Delete", "translation": "删除", "expected": 4 },
-        { "id": "reset", "source": "Reset", "translation": "重置", "expected": 2 },
+        { "id": "value", "source": "Value:", "translation": "值：", "expected": 3 },
+        { "id": "delete", "source": "Delete", "translation": "删除", "expected": 5 },
+        { "id": "reset", "source": "Reset", "translation": "重置", "expected": 3 },
         { "id": "add", "source": "Add", "translation": "添加", "expected": 3 },
         { "id": "environment-variables", "source": "Environment Variables", "translation": "环境变量" },
         { "id": "edit", "source": "Edit", "translation": "编辑", "expected": 2 },
@@ -680,7 +680,6 @@
         { "id": "setting-editor", "source": "Setting Editor", "translation": "设置编辑器" },
         { "id": "organize-column-sets", "source": "Organize Column Sets", "translation": "管理列集" },
         { "id": "process-dump", "source": "Process dump", "translation": "进程转储" },
-        { "id": "process-isolation", "source": "Process Isolation", "translation": "进程隔离" },
         { "id": "modified-pages", "source": "Modified pages", "translation": "已修改页面" },
         { "id": "reset-layout", "source": "Reset layout", "translation": "重置布局" },
         { "id": "show-text", "source": "Show text", "translation": "显示文字" },
@@ -965,7 +964,6 @@
         { "id": "enable-disk-network-graphs", "source": "Enable Disk and Network graphs", "translation": "启用磁盘和网络图表" },
         { "id": "enable-gpu", "source": "Enable GPU monitoring", "translation": "启用 GPU 监控" },
         { "id": "enable-npu", "source": "Enable NPU monitoring", "translation": "启用 NPU 监控" },
-        { "id": "fahrenheit", "source": "Enable GPU/NPU fahrenheit temperature", "translation": "GPU/NPU 温度使用华氏度" },
         { "id": "enable-fps", "source": "Enable FPS monitoring", "translation": "启用 FPS 监控" },
         { "id": "per-process-gpu", "source": "Enable per-process GPU adapter statistics", "translation": "启用每进程 GPU 适配器统计" },
         { "id": "ws-watch", "source": "WS Watch", "translation": "内存工作集监视" },
@@ -1027,15 +1025,15 @@
         { "id": "desktops", "source": "Desktops", "translation": "桌面" },
         { "id": "compatibility", "source": "Compatibility", "translation": "兼容性" },
         { "id": "cache-latency", "source": "Cache Latency", "translation": "缓存延迟" },
-        { "id": "dedicated-memory", "source": "Dedicated memory", "translation": "专用显存", "expected": 4 },
-        { "id": "shared-memory", "source": "Shared memory", "translation": "共享显存", "expected": 4 },
+        { "id": "dedicated-memory", "source": "Dedicated memory", "translation": "专用显存", "expected": 2 },
+        { "id": "shared-memory", "source": "Shared memory", "translation": "共享显存", "expected": 2 },
         { "id": "panel-layout", "source": "Panel layout", "translation": "面板布局", "expected": 4 },
         { "id": "current", "source": "Current", "translation": "当前值", "expected": 4 },
         { "id": "limit", "source": "Limit", "translation": "上限", "expected": 4 },
-        { "id": "details", "source": "Details", "translation": "详细信息", "expected": 2 },
+        { "id": "details", "source": "Details", "translation": "详细信息", "expected": 3 },
         { "id": "nodes", "source": "Nodes", "translation": "节点", "expected": 2 },
-        { "id": "refresh", "source": "Refresh", "translation": "刷新", "expected": 10 },
-        { "id": "close", "source": "Close", "translation": "关闭", "expected": 16 },
+        { "id": "refresh", "source": "Refresh", "translation": "刷新", "expected": 13 },
+        { "id": "close", "source": "Close", "translation": "关闭", "expected": 19 },
         { "id": "ok", "source": "OK", "translation": "确定", "expected": 3 },
         { "id": "cancel", "source": "Cancel", "translation": "取消", "expected": 2 }
       ]
@@ -1524,7 +1522,7 @@
         { "id": "icon-processes", "source": "Icon processes:", "translation": "进程图标数量：" },
         { "id": "monospace", "source": "Monospace...", "translation": "等宽字体..." },
         { "id": "graph-history", "source": "Graph history length:", "translation": "图表历史长度：" },
-        { "id": "automatic", "source": "Automatic", "translation": "自动" },
+        { "id": "automatic", "source": "Automatic", "translation": "自动", "expected": 8 },
         { "id": "application-font", "source": "Application font:", "translation": "应用程序字体：" },
         { "id": "default-taskmgr", "source": "System Informer is the default Task Manager:", "translation": "System Informer 是默认任务管理器：" },
         { "id": "symbol-path", "source": "Symbol path:", "translation": "符号路径：" },
@@ -2348,7 +2346,6 @@
         { "id": "connecting", "source": "Connecting...", "translation": "正在连接..." },
         { "id": "sending-request", "source": "Sending download request...", "translation": "正在发送下载请求..." },
         { "id": "waiting-response", "source": "Waiting for response...", "translation": "正在等待响应..." },
-        { "id": "downloading-release", "source": "Downloading release %s...", "translation": "正在下载版本 %s..." },
         { "id": "initial-progress", "source": "Downloaded: ~ of ~ (0%)\\r\\nSpeed: ~ KB/s", "translation": "已下载：~ / ~（0%）\\r\\n速度：~ KB/秒" }
       ]
     },
@@ -2648,7 +2645,7 @@
     },
     {
       "id": "search-control-tooltips",
-      "path": "phlib/searchbox.c",
+      "path": "phlib/controls/searchbox.c",
       "context": "L\"{text}\"",
       "items": [
         { "id": "regex", "source": "Regular Expression", "translation": "正则表达式" },
@@ -3809,13 +3806,13 @@
           "id": "na",
           "source": "N/A",
           "translation": "不适用",
-          "expected": 9
+          "expected": 13
         },
         {
           "id": "general",
           "source": "General",
           "translation": "常规",
-          "expected": 2
+          "expected": 3
         },
         {
           "id": "container",
@@ -3825,7 +3822,8 @@
         {
           "id": "capabilities",
           "source": "Capabilities",
-          "translation": "功能"
+          "translation": "功能",
+          "expected": 2
         },
         {
           "id": "claims",
@@ -3858,7 +3856,7 @@
         { "id": "sid-domain", "source": "Domain", "translation": "域" },
         { "id": "sid-alias", "source": "Alias", "translation": "别名" },
         { "id": "trust-level-name", "source": "TrustLevel Name", "translation": "信任级别名称" },
-        { "id": "token", "source": "Token", "translation": "令牌", "expected": 3 },
+        { "id": "token", "source": "Token", "translation": "令牌", "expected": 2 },
         { "id": "linked-token", "source": "Linked Token", "translation": "关联令牌", "expected": 2 },
         { "id": "value", "source": "Value", "translation": "值", "expected": 3 },
         { "id": "luids", "source": "LUIDs", "translation": "LUID" },
@@ -3916,7 +3914,7 @@
       "path": "SystemInformer/thrdstk.c",
       "context": "L\"{text}\"",
       "items": [
-        { "id": "loading", "source": "Loading symbols...", "translation": "正在加载符号..." },
+        { "id": "loading", "source": "Loading symbols...", "translation": "正在加载符号...", "expected": 2 },
         { "id": "for-image", "source": "Loading symbols for image...", "translation": "正在为映像加载符号...", "expected": 2 },
         { "id": "processing", "source": "Processing stack frames...", "translation": "正在处理堆栈帧...", "expected": 4 }
       ]
@@ -4673,13 +4671,13 @@
           "id": "set-error",
           "source": "Unable to set the environment variable.",
           "translation": "无法设置环境变量。",
-          "expected": 3
+          "expected": 4
         },
         {
           "id": "delete-error",
           "source": "Unable to delete the environment variable.",
           "translation": "无法删除环境变量。",
-          "expected": 3
+          "expected": 2
         },
         {
           "id": "edit",
@@ -4999,14 +4997,7 @@
         {
           "id": "confirm-title",
           "source": "Confirm Parent Visibility Change",
-          "translation": "确认更改父窗口可见性",
-          "expected": 3
-        },
-        {
-          "id": "dpi",
-          "source": "Enter new Window DPI:",
-          "translation": "输入新的窗口 DPI：",
-          "expected": 6
+          "translation": "确认更改父窗口可见性"
         }
       ]
     },
@@ -5051,7 +5042,7 @@
           "id": "na",
           "source": "N/A",
           "translation": "不适用",
-          "expected": 9
+          "expected": 10
         },
         {
           "id": "nonexistent",
@@ -5077,7 +5068,8 @@
         {
           "id": "process-missing",
           "source": "The process does not exist.",
-          "translation": "进程不存在。"
+          "translation": "进程不存在。",
+          "expected": 2
         },
         {
           "id": "no-write",
@@ -5182,21 +5174,13 @@
       ]
     },
     {
-      "id": "extendedtools-commit-memory-followup",
-      "path": "plugins/ExtendedTools/ExtendedTools.rc",
-      "context": "\"{text}\"",
-      "items": [
-        { "id": "commit-memory", "source": "Commit memory", "translation": "提交内存", "expected": 2 }
-      ]
-    },
-    {
       "id": "window-explorer-runtime-followup",
       "path": "plugins/WindowExplorer/wnddlg.c",
       "context": "L\"{text}\"",
       "items": [
-        { "id": "resume", "source": "Resume", "translation": "继续" },
-        { "id": "parent-hidden", "source": "The parent window(s) of this window are currently invisible.\\n\\n", "translation": "此窗口的父窗口当前不可见。\\n\\n", "expected": 3 },
-        { "id": "show-parent", "source": "Do you want to make the parent window(s) visible along with this window?", "translation": "是否要在显示此窗口的同时显示其父窗口？", "expected": 3 }
+        { "id": "resume", "source": "Resume", "translation": "继续", "expected": 2 },
+        { "id": "parent-hidden", "source": "The parent window(s) of this window are currently invisible.\\n\\n", "translation": "此窗口的父窗口当前不可见。\\n\\n" },
+        { "id": "show-parent", "source": "Do you want to make the parent window(s) visible along with this window?", "translation": "是否要在显示此窗口的同时显示其父窗口？" }
       ]
     },
     {
@@ -5339,7 +5323,6 @@
       "path": "SystemInformer/SystemInformer.rc",
       "context": "\"{text}\"",
       "items": [
-        { "id": "old-colors", "source": "Use old colors (black background)", "translation": "使用旧版配色（黑色背景）" },
         { "id": "commit-summary", "source": "Show commit charge instead of physical memory in summary view", "translation": "在摘要视图中显示提交量而非物理内存" }
       ]
     },
@@ -5393,7 +5376,7 @@
         { "id": "hide-default", "source": "Hide default", "translation": "隐藏默认项" },
         { "id": "highlight-modified", "source": "Highlight modified", "translation": "突出显示已修改项" },
         { "id": "highlight-default", "source": "Highlight default", "translation": "突出显示默认项" },
-        { "id": "reset", "source": "&Reset", "translation": "重置(&R)", "expected": 4 },
+        { "id": "reset", "source": "&Reset", "translation": "重置(&R)", "expected": 3 },
         { "id": "copy", "source": "&Copy\\bCtrl+C", "translation": "复制(&C)\\bCtrl+C" }
       ]
     },
@@ -5543,16 +5526,7 @@
         { "id": "automatic", "source": "Automatic", "translation": "自动" },
         { "id": "light", "source": "Light", "translation": "浅色" },
         { "id": "dark", "source": "Dark", "translation": "深色" },
-        { "id": "custom", "source": "Custom", "translation": "自定义" },
-        { "id": "cpu-kernel", "source": "CPU kernel", "translation": "CPU 内核态", "expected": 2 },
-        { "id": "cpu-user", "source": "CPU user", "translation": "CPU 用户态", "expected": 2 },
-        { "id": "io-read-other", "source": "I/O R+O", "translation": "I/O 读取+其他", "expected": 2 },
-        { "id": "io-write", "source": "I/O W", "translation": "I/O 写入", "expected": 2 },
-        { "id": "private-bytes", "source": "Private bytes", "translation": "专用字节数", "expected": 2 },
-        { "id": "physical-memory", "source": "Physical memory", "translation": "物理内存", "expected": 2 },
-        { "id": "power", "source": "Power usage", "translation": "功耗", "expected": 2 },
-        { "id": "temperature", "source": "Temperature", "translation": "温度", "expected": 2 },
-        { "id": "fan", "source": "Fan RPM", "translation": "风扇转速", "expected": 2 }
+        { "id": "custom", "source": "Custom", "translation": "自定义" }
       ]
     },
     {
@@ -5568,8 +5542,8 @@
         { "id": "dialog", "source": "Dialog", "translation": "属性编辑" },
         { "id": "name", "source": "Name:", "translation": "名称：" },
         { "id": "value", "source": "Value:", "translation": "值：" },
-        { "id": "ok", "source": "OK", "translation": "确定" },
-        { "id": "cancel", "source": "Cancel", "translation": "取消" }
+        { "id": "ok", "source": "OK", "translation": "确定", "expected": 2 },
+        { "id": "cancel", "source": "Cancel", "translation": "取消", "expected": 2 }
       ]
     },
     {
@@ -5581,7 +5555,7 @@
         { "id": "handle", "source": "Handle", "translation": "句柄" },
         { "id": "text", "source": "Text", "translation": "文本" },
         { "id": "process", "source": "Process", "translation": "进程" },
-        { "id": "thread", "source": "Thread", "translation": "线程" },
+        { "id": "thread", "source": "Thread", "translation": "线程", "expected": 2 },
         { "id": "module", "source": "Module", "translation": "模块" }
       ]
     },
@@ -5684,9 +5658,9 @@
     {
       "id": "windowexplorer-pause-runtime",
       "path": "plugins/WindowExplorer/wnddlg.c",
-      "context": "SetWindowText(Context->PauseResumeButtonHandle, L\"{text}\");",
+      "context": "PhSetWindowText(context->PauseResumeButtonHandle, L\"{text}\");",
       "items": [
-        { "id": "pause", "source": "Pause", "translation": "暂停" }
+        { "id": "pause", "source": "Pause", "translation": "暂停", "expected": 2 }
       ]
     },
     {
@@ -5795,16 +5769,16 @@
         { "id": "system-processes", "source": " one or more system processes.", "translation": "一个或多个系统进程。" },
         { "id": "process-error-pid", "source": "Unable to %s %s (PID %lu)", "translation": "无法%s%s（PID %lu）" },
         { "id": "process-error", "source": "Unable to %s %s", "translation": "无法%s%s" },
-        { "id": "terminate", "source": "terminate", "translation": "终止", "expected": 9 },
+        { "id": "terminate", "source": "terminate", "translation": "终止", "expected": 10 },
         { "id": "terminate-warning", "source": "Terminating a process will cause unsaved data to be lost.", "translation": "终止进程会导致未保存的数据丢失。" },
         { "id": "descendants", "source": " and its descendants", "translation": "及其后代进程", "expected": 3 },
-        { "id": "terminate-tree-warning", "source": "Terminating a process tree will cause the process and its descendants to be terminated.", "translation": "终止进程树会同时终止该进程及其后代进程。" },
+        { "id": "terminate-tree-warning", "source": "Terminating a process tree will cause the process and its descendants to be terminated.", "translation": "终止进程树会同时终止该进程及其后代进程。", "expected": 2 },
         { "id": "terminate-thread-warning", "source": "Terminating a thread may cause the process to stop working.", "translation": "终止线程可能导致进程停止工作。" },
-        { "id": "enumerate-error", "source": "Unable to enumerate processes", "translation": "无法枚举进程", "expected": 3 },
-        { "id": "suspend", "source": "suspend", "translation": "挂起", "expected": 7 },
-        { "id": "suspend-tree-warning", "source": "Suspending a process tree will cause the process and its descendants to be suspended.", "translation": "挂起进程树会同时挂起该进程及其后代进程。" },
-        { "id": "resume", "source": "resume", "translation": "恢复", "expected": 7 },
-        { "id": "resume-tree-warning", "source": "Resuming a process tree will cause the process and its descendants to be resumed.", "translation": "恢复进程树会同时恢复该进程及其后代进程。" },
+        { "id": "enumerate-error", "source": "Unable to enumerate processes", "translation": "无法枚举进程", "expected": 4 },
+        { "id": "suspend", "source": "suspend", "translation": "挂起", "expected": 8 },
+        { "id": "suspend-tree-warning", "source": "Suspending a process tree will cause the process and its descendants to be suspended.", "translation": "挂起进程树会同时挂起该进程及其后代进程。", "expected": 2 },
+        { "id": "resume", "source": "resume", "translation": "恢复", "expected": 8 },
+        { "id": "resume-tree-warning", "source": "Resuming a process tree will cause the process and its descendants to be resumed.", "translation": "恢复进程树会同时恢复该进程及其后代进程。", "expected": 2 },
         { "id": "freeze", "source": "freeze", "translation": "冻结", "expected": 3 },
         { "id": "thaw", "source": "thaw", "translation": "解冻", "expected": 2 },
         { "id": "freeze-warning", "source": "Freezing does not persist after exiting System Informer.", "translation": "退出 System Informer 后，冻结状态不会保留。" },
@@ -5968,7 +5942,7 @@
         { "id": "file-name", "source": "File name:", "translation": "文件名：" },
         { "id": "options", "source": "Options...", "translation": "选项..." },
         { "id": "disabled-plugins", "source": "Disabled Plugins", "translation": "已禁用插件" },
-        { "id": "rename", "source": "Rename", "translation": "重命名" },
+        { "id": "rename", "source": "Rename", "translation": "重命名", "expected": 2 },
         { "id": "run-help", "source": "Type the name of a program, folder, document, or Internet resource, and Windows will open it for you.", "translation": "输入程序、文件夹、文档或 Internet 资源的名称，Windows 将为你打开它。" },
         { "id": "open", "source": "&Open:", "translation": "打开(&O)：" },
         { "id": "browse", "source": "&Browse...", "translation": "浏览(&B)..." },
@@ -6000,7 +5974,7 @@
         { "id": "dump-intel-pt", "source": "With Intel processor trace data", "translation": "包含 Intel 处理器跟踪数据" },
         { "id": "dump-scan-partial", "source": "Scan inaccessible partial pages", "translation": "扫描无法访问的部分页面" },
         { "id": "dump-filter-write-combined", "source": "Filter write-combined memory", "translation": "过滤写合并内存" },
-        { "id": "save", "source": "Save", "translation": "保存", "expected": 2 },
+        { "id": "save", "source": "Save", "translation": "保存", "expected": 3 },
         { "id": "live-kernel-dump", "source": "Live kernel dump", "translation": "实时内核转储" },
         { "id": "dump-storage-stack", "source": "Use dump storage stack", "translation": "使用转储存储堆栈" },
         { "id": "compress-pages", "source": "Compress memory pages", "translation": "压缩内存页" },
@@ -6106,7 +6080,7 @@
       "context": "L\"{text}\"",
       "items": [
         { "id": "access-restricted", "source": "Access to the kernel driver is restricted.", "translation": "对内核驱动程序的访问受到限制。" },
-        { "id": "reduced-title", "source": "Reduced driver functionality", "translation": "驱动程序功能受限", "expected": 5 },
+        { "id": "reduced-title", "source": "Reduced driver functionality", "translation": "驱动程序功能受限", "expected": 4 },
         { "id": "kernel-unsupported-prefix", "source": "The kernel driver is not yet supported on this kernel ", "translation": "此内核版本暂不受内核驱动程序支持。", "expected": 2 },
         { "id": "canary-prefix", "source": "version. For the latest kernel support switch to the Canary ", "translation": "如需最新内核支持，请切换到 Canary " },
         { "id": "canary-suffix", "source": "update channel (Help > Check for updates > Canary > Check).", "translation": "更新通道（帮助 > 检查更新 > Canary > 检查）。" },
@@ -6294,7 +6268,6 @@
         { "id": "wow64-warning-middle", "source": "Most features will not work correctly.\\n\\n", "translation": "大多数功能将无法正常工作。\\n\\n" },
         { "id": "wow64-warning-suffix", "source": "Please run the 64-bit version of System Informer instead.", "translation": "请改用 64 位版本的 System Informer。" },
         { "id": "crash", "source": "System Informer has crashed :(\\r\\n\\r\\n%s", "translation": "System Informer 已崩溃 :(\\r\\n\\r\\n%s" },
-        { "id": "minidump", "source": "Do you want to create a minidump on the Desktop?", "translation": "是否在桌面上创建小型转储？" },
         { "id": "desktop-policy", "source": "Unable to initialize desktop policy.", "translation": "无法初始化桌面策略。" },
         { "id": "termination-policy", "source": "Unable to configure termination policy.", "translation": "无法配置终止策略。" },
         { "id": "corrupt-settings", "source": "System Informer's settings file is corrupt. Do you want to reset it?", "translation": "System Informer 的设置文件已损坏。是否将其重置？" },
@@ -6808,7 +6781,7 @@
       "path": "SystemInformer/sysscmem.c",
       "context": "PhInitFormatS(&format[1], L\"{text}\");",
       "items": [
-        { "id": "of", "source": " of ", "translation": " / " }
+        { "id": "of", "source": " of ", "translation": "/" }
       ]
     },
     {
@@ -6877,14 +6850,14 @@
         { "id": "type-info", "source": "Type information", "translation": "类型信息" },
         { "id": "index", "source": "Index", "translation": "索引" },
         { "id": "objects", "source": "Objects", "translation": "对象数" },
-        { "id": "handles", "source": "Handles", "translation": "句柄数" },
+        { "id": "handles", "source": "Handles", "translation": "句柄数", "expected": 2 },
         { "id": "peak-objects", "source": "Peak Objects", "translation": "对象数峰值" },
         { "id": "peak-handles", "source": "Peak Handles", "translation": "句柄数峰值" },
         { "id": "pool-type", "source": "Pool Type", "translation": "池类型" },
         { "id": "paged-charge", "source": "Default Paged Charge", "translation": "默认分页池配额" },
         { "id": "nonpaged-charge", "source": "Default NP Charge", "translation": "默认非分页池配额" },
         { "id": "nonpaged", "source": "Non Paged", "translation": "非分页" },
-        { "id": "paged", "source": "Paged", "translation": "分页" },
+        { "id": "paged", "source": "Paged", "translation": "分页", "expected": 2 },
         { "id": "nonpaged-nx", "source": "Non Paged NX", "translation": "非分页 NX" },
         { "id": "paged-session-nx", "source": "Paged Session NX", "translation": "会话分页 NX" },
         { "id": "type-access-info", "source": "Type access information", "translation": "类型访问信息" },
@@ -6924,7 +6897,7 @@
         { "id": "protected-value", "source": "Protected", "translation": "受保护", "expected": 2 },
         { "id": "inherit-value", "source": "Inherit", "translation": "继承", "expected": 2 },
         { "id": "protected-inherit", "source": "Protected, Inherit", "translation": "受保护，继承", "expected": 2 },
-        { "id": "name", "source": "Name", "translation": "名称", "expected": 2 },
+        { "id": "name", "source": "Name", "translation": "名称", "expected": 4 },
         { "id": "original-name", "source": "Original name", "translation": "原始名称" },
         { "id": "by-type", "source": "By type:", "translation": "按类型：" },
         { "id": "handle", "source": "Handle", "translation": "句柄" },
@@ -6936,7 +6909,7 @@
         { "id": "go-process", "source": "&Go to process\\bCtrl+Enter", "translation": "转到进程(&G)\\bCtrl+Enter" },
         { "id": "security", "source": "&Security", "translation": "安全(&S)" },
         { "id": "properties", "source": "Prope&rties\\bEnter", "translation": "属性(&R)\\bEnter" },
-        { "id": "copy", "source": "&Copy\\bCtrl+C", "translation": "复制(&C)\\bCtrl+C", "expected": 2 },
+        { "id": "copy", "source": "&Copy\\bCtrl+C", "translation": "复制(&C)\\bCtrl+C", "expected": 3 },
         { "id": "heap-size", "source": "Heap Size", "translation": "堆大小" },
         { "id": "input", "source": "Input", "translation": "输入" },
         { "id": "security-enter", "source": "&Security\\bEnter", "translation": "安全(&S)\\bEnter" }
@@ -7246,7 +7219,7 @@
       "context": "L\"{text}\"",
       "items": [
         { "id": "window-title", "source": "Window %Ix", "translation": "窗口 %Ix" },
-        { "id": "general", "source": "General", "translation": "常规", "expected": 3 },
+        { "id": "general", "source": "General", "translation": "常规", "expected": 2 },
         { "id": "properties", "source": "Properties", "translation": "属性", "expected": 2 },
         { "id": "property-store", "source": "Property Store", "translation": "属性存储" },
         { "id": "dwm-attributes", "source": "DWM Attributes", "translation": "DWM 属性" },
@@ -7257,7 +7230,7 @@
         { "id": "value", "source": "Value", "translation": "值", "expected": 5 },
         { "id": "alias", "source": "Alias", "translation": "别名" },
         { "id": "handle", "source": "Handle", "translation": "句柄" },
-        { "id": "class", "source": "Class", "translation": "类", "expected": 2 },
+        { "id": "class", "source": "Class", "translation": "类" },
         { "id": "process-id", "source": "Process ID", "translation": "进程 ID", "expected": 2 },
         { "id": "thread-id", "source": "Thread ID", "translation": "线程 ID" }
       ]
@@ -7297,16 +7270,16 @@
         { "id": "frame-distance", "source": "Frame distance", "translation": "帧距离" },
         { "id": "driver-required", "source": "Inspecting kernel stacks requires a connection to the kernel driver.", "translation": "检查内核堆栈需要连接内核驱动程序。" },
         { "id": "open-error", "source": "Unable to open the thread.", "translation": "无法打开线程。", "expected": 2 },
-        { "id": "load-error", "source": "Unable to load the stack.", "translation": "无法加载堆栈。" },
+        { "id": "load-error", "source": "Unable to load the stack.", "translation": "无法加载堆栈。", "expected": 2 },
         { "id": "refresh-error", "source": "Unable to refresh the stack.", "translation": "无法刷新堆栈。" },
         { "id": "inspect", "source": "&Inspect", "translation": "检查(&I)" },
         { "id": "open-location", "source": "Open &file location", "translation": "打开文件位置(&F)" },
         { "id": "copy", "source": "Copy", "translation": "复制" },
-        { "id": "pe-missing", "source": "Make sure the PE Viewer executable file is present.", "translation": "请确认 PE 查看器的可执行文件存在。", "expected": 2 },
+        { "id": "pe-missing", "source": "Make sure the PE Viewer executable file is present.", "translation": "请确认 PE 查看器的可执行文件存在。" },
         { "id": "explorer-missing", "source": "Make sure the Explorer executable file is present.", "translation": "请确认文件资源管理器的可执行文件存在。" },
         { "id": "processing-frame", "source": "Processing stack frame #", "translation": "正在处理堆栈帧 #" },
-        { "id": "no-unwind", "source": " (No unwind info)", "translation": "（无展开信息）", "expected": 2 },
-        { "id": "inline", "source": " (Inline function)", "translation": "（内联函数）" }
+        { "id": "no-unwind", "source": " (No unwind info)", "translation": "（无展开信息）", "expected": 4 },
+        { "id": "inline", "source": " (Inline function)", "translation": "（内联函数）", "expected": 2 }
       ]
     },
     {
@@ -7392,7 +7365,7 @@
     },
     {
       "id": "graph-scroll-context-menu-audit",
-      "path": "phlib/graphscroll.c",
+      "path": "phlib/controls/scrollbar.c",
       "context": "L\"{text}\"",
       "items": [
         { "id": "here", "source": "Scroll Here", "translation": "滚动到此处" },
@@ -7440,8 +7413,7 @@
       "items": [
         { "id": "operation-error", "source": "Unable to perform the operation.", "translation": "无法执行该操作。", "expected": 9 },
         { "id": "confirm", "source": "Are you sure you want to %s?", "translation": "确定要%s吗？" },
-        { "id": "execute-error", "source": "Unable to execute the program.", "translation": "无法执行程序。", "expected": 2 },
-        { "id": "location-missing", "source": "The location could not be found.", "translation": "找不到该位置。" }
+        { "id": "execute-error", "source": "Unable to execute the program.", "translation": "无法执行程序。", "expected": 2 }
       ]
     },
     {
@@ -7546,7 +7518,7 @@
         { "id": "create-error", "source": "Unable to create the minidump", "translation": "无法创建小型转储" },
         { "id": "create-error-period", "source": "Unable to create the minidump.", "translation": "无法创建小型转储。" },
         { "id": "unknown-error", "source": "Unknown error.", "translation": "未知错误。" },
-        { "id": "cancelling", "source": "Cancelling...", "translation": "正在取消..." },
+        { "id": "cancelling", "source": "Cancelling... (%lu%%)", "translation": "正在取消... (%lu%%)" },
         { "id": "creating-minidump", "source": "Creating the minidump file...", "translation": "正在创建小型转储文件...", "expected": 3 }
       ]
     },
@@ -7578,19 +7550,18 @@
         { "id": "file-read-error", "source": "Unable to read the log file", "translation": "无法读取日志文件" },
         { "id": "pcr-index", "source": "PCR index: %lu\\r\\n", "translation": "PCR 索引：%lu\\r\\n" },
         { "id": "event-type-detail", "source": "Event type: %s (0x%08lx)\\r\\n", "translation": "事件类型：%s (0x%08lx)\\r\\n" },
-        { "id": "unknown", "source": "Unknown", "translation": "未知" },
+        { "id": "unknown", "source": "Unknown", "translation": "未知", "expected": 4 },
         { "id": "digest-detail", "source": "Digest (%s): ", "translation": "摘要 (%s)：" },
         { "id": "event-size", "source": "\\r\\nEvent size: %lu bytes\\r\\n\\r\\n", "translation": "\\r\\n事件大小：%lu 字节\\r\\n\\r\\n" },
         { "id": "details-label", "source": "Details:\\r\\n", "translation": "详细信息：\\r\\n" },
         { "id": "raw-data", "source": "\\r\\nRaw event data:\\r\\n", "translation": "\\r\\n原始事件数据：\\r\\n" },
         { "id": "entry-title", "source": "Boot log entry", "translation": "启动日志条目" },
         { "id": "pcr", "source": "PCR", "translation": "PCR 索引" },
-        { "id": "event-type", "source": "Event type", "translation": "事件类型" },
-        { "id": "digest", "source": "Digest", "translation": "摘要" },
-        { "id": "digest-value", "source": "Digest value", "translation": "摘要值" },
+        { "id": "event-type", "source": "Event type", "translation": "事件类型", "expected": 2 },
+        { "id": "digest", "source": "Digest", "translation": "摘要", "expected": 2 },
+        { "id": "digest-value", "source": "Digest value", "translation": "摘要值", "expected": 2 },
         { "id": "size", "source": "Size", "translation": "大小" },
         { "id": "details", "source": "Details", "translation": "详细信息" },
-        { "id": "details-menu", "source": "&Details", "translation": "详细信息(&D)" },
         { "id": "copy", "source": "&Copy", "translation": "复制(&C)" }
       ]
     },
@@ -7693,7 +7664,7 @@
     },
     {
       "id": "searchbox-context-menu-audit",
-      "path": "phlib/searchbox.c",
+      "path": "phlib/controls/searchbox.c",
       "context": "L\"{text}\"",
       "items": [
         { "id": "undo", "source": "Undo", "translation": "撤销" },
@@ -8141,7 +8112,7 @@
           "id": "reuse-01",
           "source": "Name",
           "translation": "名称",
-          "expected": 5
+          "expected": 4
         }
       ]
     },
@@ -9238,16 +9209,6 @@
       "context": "L\"{text}\"",
       "items": [
         {
-          "id": "manual-01",
-          "source": "L%lu %s latency: %lu cycles (%lu KB)",
-          "translation": "L%lu %s 延迟：%lu 个周期 (%lu KB)"
-        },
-        {
-          "id": "manual-02",
-          "source": "DRAM latency: %lu cycles (%lu KB)",
-          "translation": "DRAM 延迟：%lu 个周期 (%lu KB)"
-        },
-        {
           "id": "manual-03",
           "source": "size (KB) [cycles]",
           "translation": "大小 (KB) [周期]"
@@ -9995,13 +9956,7 @@
         { "id": "continue", "source": "Continue", "translation": "继续操作", "expected": 2 },
         { "id": "elevation-required", "source": "You will need to provide administrator permission. ", "translation": "需要提供管理员权限。 ", "expected": 2 },
         { "id": "elevation-help", "source": "Click Continue to complete this operation.", "translation": "单击“继续”完成此操作。", "expected": 2 },
-        { "id": "windbg", "source": "\\U0001FA9F WinDbg\\nGraphical debugger for both user-mode and kernel-mode debugging.", "translation": "\\U0001FA9F WinDbg\\n用于用户模式和内核模式调试的图形调试器。" },
-        { "id": "windbg-preview", "source": "\\U0001FA9F WinDbg (Preview)\\nModern graphical debugger for both user-mode and kernel-mode debugging.", "translation": "\\U0001FA9F WinDbg（预览版）\\n用于用户模式和内核模式调试的现代图形调试器。" },
-        { "id": "cdb", "source": "\\U0001F4FA CDB\\nCommand-line debugger for user-mode applications.", "translation": "\\U0001F4FA CDB\\n用于用户模式应用程序的命令行调试器。" },
-        { "id": "kd", "source": "\\U0001F4FA KD\\nKernel debugger for low-level system debugging.", "translation": "\\U0001F4FA KD\\n用于底层系统调试的内核调试器。" },
-        { "id": "ntsd", "source": "\\U0001F4FA NTSD\\nLegacy command-line debugger similar to CDB.", "translation": "\\U0001F4FA NTSD\\n与 CDB 类似的旧式命令行调试器。" },
         { "id": "system-default-format", "source": "\\U00002699 (System Default)\\n%s", "translation": "\\U00002699（系统默认）\\n%s" },
-        { "id": "system-default-empty", "source": "\\U00002699 System Default\\nNo debugger configured in AeDebug registry key.", "translation": "\\U00002699 系统默认\\nAeDebug 注册表项中未配置调试器。" },
         { "id": "select-debugger", "source": "Select a system debugger to use for this process:", "translation": "选择用于此进程的系统调试器：" },
         { "id": "debugger-help", "source": "You can choose from the installed debugging tools below.", "translation": "可以从下面已安装的调试工具中选择。" },
         { "id": "system-managed", "source": "System managed", "translation": "由系统管理" },
@@ -10173,7 +10128,6 @@
         { "id": "convert-settings", "source": "Converting settings...", "translation": "正在转换设置..." },
         { "id": "remove-integration", "source": "Removing previous Windows integration...", "translation": "正在移除之前的 Windows 集成..." },
         { "id": "remove-shortcuts", "source": "Removing previous shortcuts...", "translation": "正在移除之前的快捷方式..." },
-        { "id": "create-uninstaller", "source": "Creating the uninstaller...", "translation": "正在创建卸载程序..." },
         { "id": "create-registration", "source": "Creating uninstall registration...", "translation": "正在创建卸载注册信息..." },
         { "id": "create-localdumps", "source": "Creating LocalDumps configuration...", "translation": "正在创建 LocalDumps 配置..." },
         { "id": "create-integration", "source": "Creating Windows integration...", "translation": "正在创建 Windows 集成..." },
@@ -10188,9 +10142,6 @@
       "path": "tools/CustomSetupTool/extract.c",
       "context": "L\"{text}\"",
       "items": [
-        { "id": "extracting", "source": "Extracting: ", "translation": "正在解压：" },
-        { "id": "progress", "source": "Progress: ", "translation": "进度：" },
-        { "id": "of", "source": " of ", "translation": " / " },
         { "id": "finalizing", "source": "Finalizing: ", "translation": "正在完成：" }
       ]
     },
@@ -10246,8 +10197,6 @@
         { "id": "cancel-question", "source": "Setup is currently in progress. Cancelling now may leave System Informer partially installed or updated.\\r\\n\\r\\nAre you sure you want to cancel?", "translation": "安装程序正在运行。现在取消可能导致 System Informer 仅完成部分安装或更新。\\r\\n\\r\\n确定要取消吗？" },
         { "id": "back", "source": "< &Back", "translation": "< 上一步(&B)" },
         { "id": "next", "source": "&Next >", "translation": "下一步(&N) >" },
-        { "id": "finish", "source": "&Finish", "translation": "完成(&F)" },
-        { "id": "cancel", "source": "Cancel", "translation": "取消" },
         { "id": "restart-error", "source": "Unable to restart the application.", "translation": "无法重新启动应用程序。", "expected": 2 },
         { "id": "no-folder", "source": "No folder will be created", "translation": "不会创建文件夹" },
         { "id": "invalid-folder-title", "source": "Invalid Start Menu folder", "translation": "开始菜单文件夹无效" },
@@ -10258,6 +10207,552 @@
         { "id": "unknown-error", "source": "An unknown error occurred.", "translation": "发生未知错误。" },
         { "id": "retry", "source": "Retry", "translation": "重试" },
         { "id": "title", "source": "System Informer Setup", "translation": "System Informer 安装程序" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-controls-propwnd",
+      "path": "phlib/controls/propwnd.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unable-to-register-window-class", "source": "Unable to register window class.", "translation": "无法注册窗口类。" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-agenttools-agenttools-rc",
+      "path": "plugins/AgentTools/AgentTools.rc",
+      "context": "\"{text}\"",
+      "items": [
+        { "id": "serve-agent-tools-mcp-for-this-session", "source": "Serve agent tools (MCP) for this session", "translation": "为此会话提供智能体工具 (MCP)" },
+        { "id": "ask-before-allowing-an-agent-to-connect", "source": "Ask before allowing an agent to connect", "translation": "允许智能体连接前先询问" },
+        { "id": "allow-sandboxed-clients-appcontainer-or-low-inte", "source": "Allow sandboxed clients (AppContainer or low integrity)", "translation": "允许沙盒客户端（AppContainer 或低完整性级别）" },
+        { "id": "delegate-to-client-uses-the-client-s-prompt-not-", "source": "Delegate to client uses the client's prompt. Not required never asks.", "translation": "“委托给客户端”使用客户端自己的确认提示；“无需确认”从不询问。" },
+        { "id": "connected-agents", "source": "Connected agents", "translation": "已连接的智能体" },
+        { "id": "revoke-grants", "source": "Revoke grants", "translation": "撤销授权" },
+        { "id": "disconnect", "source": "Disconnect", "translation": "断开连接" },
+        { "id": "client-configuration", "source": "Client configuration", "translation": "客户端配置" },
+        { "id": "copy", "source": "Copy", "translation": "复制" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-agenttools-consent",
+      "path": "plugins/AgentTools/consent.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "don-t-ask-again-for-this-agent-s-session", "source": "Don't ask again for this agent's session", "translation": "此智能体会话不再询问" },
+        { "id": "approve", "source": "Approve", "translation": "批准" },
+        { "id": "deny", "source": "Deny", "translation": "拒绝" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-agenttools-main",
+      "path": "plugins/AgentTools/main.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "agent-tools", "source": "Agent Tools", "translation": "智能体工具", "expected": 2 },
+        { "id": "exposes-system-informer-s-process-data-and-actio", "source": "Exposes System Informer's process data and actions to AI agents over the Model Context Protocol.", "translation": "通过模型上下文协议 (MCP) 向 AI 智能体提供 System Informer 的进程数据和操作。" },
+        { "id": "agent-tools-agents", "source": "Agent Tools - Agents", "translation": "智能体工具 - 智能体" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-agenttools-options",
+      "path": "plugins/AgentTools/options.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "remove", "source": "remove", "translation": "移除" },
+        { "id": "connected-agents-will-be-able-to-use-it-without-", "source": "Connected agents will be able to use it without anyone being asked.", "translation": "已连接的智能体将无需经过任何人确认即可使用它。" },
+        { "id": "access", "source": "Access", "translation": "访问权限", "expected": 2 },
+        { "id": "authorization", "source": "Authorization", "translation": "授权方式", "expected": 2 },
+        { "id": "reset-to-defaults", "source": "Reset to defaults", "translation": "重置为默认值" },
+        { "id": "reset-all-to-defaults", "source": "Reset all to defaults", "translation": "全部重置为默认值" },
+        { "id": "tool", "source": "Tool", "translation": "工具" },
+        { "id": "id", "source": "Id", "translation": "ID" },
+        { "id": "user", "source": "User", "translation": "用户" },
+        { "id": "client", "source": "Client", "translation": "客户端" },
+        { "id": "launcher", "source": "Launcher", "translation": "启动器" },
+        { "id": "connected", "source": "Connected", "translation": "连接时间" },
+        { "id": "calls", "source": "Calls", "translation": "调用次数" },
+        { "id": "session-grants", "source": "Session grants", "translation": "会话授权" },
+        { "id": "allowed", "source": "Allowed", "translation": "允许", "expected": 2 },
+        { "id": "denied", "source": "Denied", "translation": "拒绝", "expected": 2 },
+        { "id": "always-ask", "source": "Always ask", "translation": "始终询问", "expected": 2 },
+        { "id": "delegate-to-client", "source": "Delegate to client", "translation": "委托给客户端", "expected": 2 },
+        { "id": "not-required", "source": "Not required", "translation": "无需确认", "expected": 2 },
+        { "id": "server-running-pipe", "source": "Server running. Pipe: %s%s%u", "translation": "服务器正在运行。管道：%s%s%u" },
+        { "id": "not-started-the-pipe-already-exists-another-inst", "source": "Not started: the pipe already exists (another instance in this session).", "translation": "未启动：管道已存在（此会话中已有另一个实例）。" },
+        { "id": "not-started", "source": "Not started: %s", "translation": "未启动：%s" },
+        { "id": "unknown-error", "source": "unknown error", "translation": "未知错误" },
+        { "id": "server-stopped", "source": "Server stopped.", "translation": "服务器已停止。" },
+        { "id": "search-tools", "source": "Search tools", "translation": "搜索工具" },
+        { "id": "no-agents-connected", "source": "No agents connected.", "translation": "没有已连接的智能体。" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-extendedtools-cacheprp",
+      "path": "plugins/ExtendedTools/cacheprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "dram-kb-working-set", "source": "DRAM \\x2022 %lu KB working set", "translation": "DRAM \\x2022 %lu KB 工作集" },
+        { "id": "kb-working-set-dram-not-reached", "source": "%lu KB working set \\x2022 DRAM not reached", "translation": "%lu KB 工作集 \\x2022 未触及 DRAM" },
+        { "id": "l-kb-way-b-line", "source": "L%lu %s \\x2022 %lu KB \\x2022 %lu-way \\x2022 %lu B line", "translation": "L%lu %s \\x2022 %lu KB \\x2022 %lu 路 \\x2022 %lu B 缓存行" },
+        { "id": "cycles-ns", "source": "%.2f cycles (%.1f ns)", "translation": "%.2f 个周期 (%.1f ns)", "expected": 2 },
+        { "id": "cycles", "source": "%.2f cycles", "translation": "%.2f 个周期", "expected": 2 },
+        { "id": "pass-cpu-sizes-strides-trials", "source": "Pass %lu \\x2022 CPU %lu \\x2022 %lu sizes \\x00d7 %lu strides \\x00d7 %lu trials \\x2022 %s%s", "translation": "第 %lu 轮 \\x2022 CPU %lu \\x2022 %lu 种大小 \\x00d7 %lu 种步长 \\x00d7 %lu 次试验 \\x2022 %s%s" },
+        { "id": "large-pages", "source": "large pages", "translation": "大页" },
+        { "id": "small-pages", "source": "small pages", "translation": "小页" },
+        { "id": "benchmark-failed", "source": " \\x2014 benchmark failed", "translation": " \\x2014 基准测试失败" },
+        { "id": "one-graph-per-row", "source": "&One graph per row", "translation": "每行一个图表(&O)" },
+        { "id": "two-graphs-per-row", "source": "&Two graphs per row", "translation": "每行两个图表(&T)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-extendedtools-extendedtools-rc",
+      "path": "plugins/ExtendedTools/ExtendedTools.rc",
+      "context": "\"{text}\"",
+      "items": [
+        { "id": "gpu-npu-temperature-unit", "source": "GPU/NPU temperature unit:", "translation": "GPU/NPU 温度单位：" },
+        { "id": "watch-for-changes", "source": "Watch for changes", "translation": "监视更改" },
+        { "id": "pcr-bank", "source": "PCR bank:", "translation": "PCR 库：" },
+        { "id": "general", "source": "General", "translation": "常规", "expected": 5 },
+        { "id": "raw-data", "source": "Raw data", "translation": "原始数据", "expected": 3 },
+        { "id": "secure-boot-certificates", "source": "Secure Boot Certificates", "translation": "安全启动证书" },
+        { "id": "runtime-attestation-report", "source": "Runtime Attestation Report", "translation": "运行时证明报告" },
+        { "id": "error-reports", "source": "Error Reports", "translation": "错误报告" },
+        { "id": "signature", "source": "Signature", "translation": "签名" },
+        { "id": "files", "source": "Files", "translation": "文件" },
+        { "id": "modules", "source": "Modules", "translation": "模块" },
+        { "id": "l1", "source": "L1", "translation": "L1 缓存" },
+        { "id": "l2", "source": "L2", "translation": "L2 缓存" },
+        { "id": "l3", "source": "L3", "translation": "L3 缓存" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-extendedtools-firmware_cert",
+      "path": "plugins/ExtendedTools/firmware_cert.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "property", "source": "Property", "translation": "属性" },
+        { "id": "value", "source": "Value", "translation": "值", "expected": 2 },
+        { "id": "subject", "source": "Subject", "translation": "使用者", "expected": 2 },
+        { "id": "issuer", "source": "Issuer", "translation": "颁发者", "expected": 2 },
+        { "id": "type", "source": "Type", "translation": "类型" },
+        { "id": "owner", "source": "Owner", "translation": "所有者" },
+        { "id": "valid-from", "source": "Valid from", "translation": "有效期起始", "expected": 2 },
+        { "id": "valid-to", "source": "Valid to", "translation": "有效期截止", "expected": 2 },
+        { "id": "thumbprint", "source": "Thumbprint", "translation": "指纹" },
+        { "id": "size", "source": "Size", "translation": "大小" },
+        { "id": "properties", "source": "&Properties", "translation": "属性(&P)" },
+        { "id": "copy", "source": "&Copy", "translation": "复制(&C)" },
+        { "id": "unable-to-query-the-signature-databases", "source": "Unable to query the signature databases.", "translation": "无法查询签名数据库。" },
+        { "id": "windows-was-installed-using-legacy-bios", "source": "Windows was installed using legacy BIOS.", "translation": "Windows 使用传统 BIOS 模式安装。" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-extendedtools-namedpipes",
+      "path": "plugins/ExtendedTools/namedpipes.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unable-to-monitor-the-named-pipe-directory", "source": "Unable to monitor the named pipe directory", "translation": "无法监视命名管道目录", "expected": 3 }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-extendedtools-objprp",
+      "path": "plugins/ExtendedTools/objprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "value", "source": "Value", "translation": "值" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-extendedtools-wbcl",
+      "path": "plugins/ExtendedTools/wbcl.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "property", "source": "Property", "translation": "属性" },
+        { "id": "value", "source": "Value", "translation": "值" },
+        { "id": "pcr-after-event", "source": "PCR after event", "translation": "事件后的 PCR" },
+        { "id": "pcr-state", "source": "PCR state", "translation": "PCR 状态" },
+        { "id": "properties", "source": "&Properties", "translation": "属性(&P)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-hardwaredevices-gpugraph",
+      "path": "plugins/HardwareDevices/gpugraph.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unknown", "source": "Unknown", "translation": "未知" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-windowexplorer-utils",
+      "path": "plugins/WindowExplorer/utils.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "dpi", "source": "DPI: %ld (%lu%%)", "translation": "DPI：%ld (%lu%%)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-windowexplorer-windowexplorer-rc",
+      "path": "plugins/WindowExplorer/WindowExplorer.rc",
+      "context": "\"{text}\"",
+      "items": [
+        { "id": "window-dpi", "source": "Window DPI", "translation": "窗口 DPI" },
+        { "id": "dpi", "source": "DPI:", "translation": "DPI：" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-windowexplorer-wnddlg",
+      "path": "plugins/WindowExplorer/wnddlg.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "highlight-default-ime-windows", "source": "Highlight default IME windows", "translation": "突出显示默认 IME 窗口", "expected": 2 },
+        { "id": "default-ime-highlight-color", "source": "Default IME highlight color...", "translation": "默认 IME 突出显示颜色...", "expected": 2 }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-graphstyledlg",
+      "path": "SystemInformer/graphstyledlg.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "duplicate-to-customize", "source": "Duplicate to customize", "translation": "复制后自定义" },
+        { "id": "edit", "source": "Edit...", "translation": "编辑..." },
+        { "id": "unable-to-rename-the-style", "source": "Unable to rename the style.", "translation": "无法重命名样式。" },
+        { "id": "the-name-must-not-be-empty-or-the-same-as-anothe", "source": "The name must not be empty or the same as another style's name.", "translation": "名称不能为空，也不能与其他样式重名。", "expected": 2 },
+        { "id": "unable-to-save-the-style", "source": "Unable to save the style.", "translation": "无法保存样式。" },
+        { "id": "series", "source": "Series", "translation": "数据系列" },
+        { "id": "name", "source": "Name", "translation": "名称" },
+        { "id": "used-for", "source": "Used for", "translation": "用于" },
+        { "id": "light", "source": "Light", "translation": "浅色" },
+        { "id": "dark", "source": "Dark", "translation": "深色" },
+        { "id": "light-dark", "source": "Light, Dark", "translation": "浅色、深色" },
+        { "id": "cpu-kernel", "source": "CPU kernel", "translation": "CPU 内核态" },
+        { "id": "cpu-user", "source": "CPU user", "translation": "CPU 用户态" },
+        { "id": "i-o-read-and-other", "source": "I/O read and other", "translation": "I/O 读取和其他" },
+        { "id": "i-o-write", "source": "I/O write", "translation": "I/O 写入" },
+        { "id": "private-bytes", "source": "Private bytes", "translation": "专用字节数" },
+        { "id": "physical-memory", "source": "Physical memory", "translation": "物理内存" },
+        { "id": "power", "source": "Power", "translation": "功耗" },
+        { "id": "temperature", "source": "Temperature", "translation": "温度" },
+        { "id": "fan", "source": "Fan", "translation": "风扇" },
+        { "id": "none", "source": "None", "translation": "无", "expected": 2 },
+        { "id": "solid", "source": "Solid", "translation": "纯色" },
+        { "id": "translucent", "source": "Translucent", "translation": "半透明" },
+        { "id": "gradient", "source": "Gradient", "translation": "渐变" },
+        { "id": "copied-from", "source": "Copied from ", "translation": "复制自 " },
+        { "id": "reset-to", "source": "Reset to ", "translation": "重置为 " },
+        { "id": "auto", "source": "Auto", "translation": "自动" },
+        { "id": "built-in", "source": "Built-in", "translation": "内置" },
+        { "id": "custom", "source": "Custom", "translation": "自定义" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-hidnproc",
+      "path": "SystemInformer/hidnproc.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "scanning", "source": "Scanning (%s)...", "translation": "正在扫描 (%s)..." },
+        { "id": "scan-failed", "source": "Scan failed.", "translation": "扫描失败。" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-main",
+      "path": "SystemInformer/main.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "do-you-want-to-create-a-minidump-in-programdata-", "source": "Do you want to create a minidump in ProgramData\\\\SystemInformer\\\\CrashDumps?", "translation": "是否要在 ProgramData\\\\SystemInformer\\\\CrashDumps 中创建小型转储？" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-memcfg",
+      "path": "SystemInformer/memcfg.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "of-entries-shown", "source": "%lu of %lu entries shown", "translation": "显示 %lu 项，共 %lu 项" },
+        { "id": "unable-to-enumerate-the-cfg-bitmap", "source": "Unable to enumerate the CFG bitmap.", "translation": "无法枚举 CFG 位图。" },
+        { "id": "bitmap", "source": "Bitmap", "translation": "位图" },
+        { "id": "type", "source": "Type", "translation": "类型" },
+        { "id": "address", "source": "Address", "translation": "地址" },
+        { "id": "end", "source": "End", "translation": "结束地址" },
+        { "id": "value", "source": "Value", "translation": "值" },
+        { "id": "symbol", "source": "Symbol", "translation": "符号" },
+        { "id": "allocation-base", "source": "Allocation base", "translation": "分配基址" },
+        { "id": "region-base", "source": "Region base", "translation": "区域基址" },
+        { "id": "region-size", "source": "Region size", "translation": "区域大小" },
+        { "id": "memory-type", "source": "Memory type", "translation": "内存类型" },
+        { "id": "state", "source": "State", "translation": "状态" },
+        { "id": "protection", "source": "Protection", "translation": "保护属性" },
+        { "id": "mapped-file", "source": "Mapped file", "translation": "映射文件" },
+        { "id": "show-image-cfg-targets", "source": "Show image CFG targets", "translation": "显示映像 CFG 目标" },
+        { "id": "show-modified-allowed-targets", "source": "Show modified/allowed targets", "translation": "显示已修改/允许的目标" },
+        { "id": "show-all-valid-no-cfg-ranges", "source": "Show all-valid (no CFG) ranges", "translation": "显示全部有效（无 CFG）范围" },
+        { "id": "copy", "source": "&Copy", "translation": "复制(&C)" },
+        { "id": "unable-to-open-the-process", "source": "Unable to open the process.", "translation": "无法打开进程。" },
+        { "id": "image-cfg", "source": "Image CFG", "translation": "映像 CFG" },
+        { "id": "modified-allowed", "source": "Modified/allowed", "translation": "已修改/允许" },
+        { "id": "all-valid-no-cfg", "source": "All valid (no CFG)", "translation": "全部有效（无 CFG）" },
+        { "id": "resolving-symbols", "source": "Resolving symbols...", "translation": "正在解析符号..." }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-memlist",
+      "path": "SystemInformer/memlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "modified-pages", "source": "Modified pages", "translation": "已修改页面" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-memprot",
+      "path": "SystemInformer/memprot.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unable-to-change-memory-protection", "source": "Unable to change memory protection.", "translation": "无法更改内存保护属性。" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-modlist",
+      "path": "SystemInformer/modlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "ldr-flags", "source": "LDR flags", "translation": "LDR 标志" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-mwpgproc",
+      "path": "SystemInformer/mwpgproc.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "collapse-all-on-startup", "source": "Collapse &all on startup", "translation": "启动时全部折叠(&A)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-mwpgsrv",
+      "path": "SystemInformer/mwpgsrv.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "group-services-by", "source": "&Group services by", "translation": "服务分组方式(&G)" },
+        { "id": "none", "source": "&None", "translation": "无(&N)" },
+        { "id": "type", "source": "&Type", "translation": "类型(&T)" },
+        { "id": "load-order-group", "source": "&Load order group", "translation": "加载顺序组(&L)" },
+        { "id": "svchost-group", "source": "&Svchost group", "translation": "Svchost 组(&S)" },
+        { "id": "start-t-ype", "source": "Start t&ype", "translation": "启动类型(&Y)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-proctree",
+      "path": "SystemInformer/proctree.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "i-o-total-bytes", "source": "I/O total bytes", "translation": "I/O 总字节数" },
+        { "id": "current-directory", "source": "Current directory", "translation": "当前目录" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-prpgmem",
+      "path": "SystemInformer/prpgmem.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "highlight-modified-cow-pages", "source": "Highlight modified/COW pages", "translation": "突出显示已修改/写时复制页面" },
+        { "id": "cfg-bitmap", "source": "CFG bitmap...", "translation": "CFG 位图..." }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-prpgthrd",
+      "path": "SystemInformer/prpgthrd.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "registe-rs", "source": "Registe&rs", "translation": "寄存器(&R)" },
+        { "id": "shadow-stack", "source": "Shadow stack", "translation": "影子栈" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-systeminformer-rc",
+      "path": "SystemInformer/SystemInformer.rc",
+      "context": "\"{text}\"",
+      "items": [
+        { "id": "use-for-light-mode", "source": "Use for light mode", "translation": "用于浅色模式" },
+        { "id": "use-for-dark-mode", "source": "Use for dark mode", "translation": "用于深色模式" },
+        { "id": "duplicate-to-customize", "source": "Duplicate to customize", "translation": "复制后自定义" },
+        { "id": "duplicate", "source": "Duplicate", "translation": "创建副本" },
+        { "id": "edit-graph-style", "source": "Edit graph style", "translation": "编辑图表样式" },
+        { "id": "renderer", "source": "Renderer:", "translation": "渲染方式：" },
+        { "id": "smooth", "source": "Smooth", "translation": "平滑" },
+        { "id": "classic", "source": "Classic", "translation": "经典" },
+        { "id": "smooth-scrolling", "source": "Smooth scrolling", "translation": "平滑滚动" },
+        { "id": "fill", "source": "Fill:", "translation": "填充：" },
+        { "id": "panels", "source": "Panels:", "translation": "面板：" },
+        { "id": "icons", "source": "Icons:", "translation": "托盘：" },
+        { "id": "transparent", "source": "Transparent", "translation": "透明", "expected": 2 },
+        { "id": "cells", "source": "Cells:", "translation": "单元格：" },
+        { "id": "grid", "source": "Grid", "translation": "网格" },
+        { "id": "text-box", "source": "Text box:", "translation": "文本框：" },
+        { "id": "opacity", "source": "Opacity:", "translation": "不透明度：" },
+        { "id": "scale-label", "source": "Scale label:", "translation": "刻度标签：" },
+        { "id": "tray-icon", "source": "Tray icon:", "translation": "托盘图标：" },
+        { "id": "list-cell", "source": "List cell:", "translation": "列表单元格：" },
+        { "id": "drawing", "source": "Drawing", "translation": "绘制" },
+        { "id": "background-and-grid", "source": "Background and grid", "translation": "背景和网格" },
+        { "id": "text", "source": "Text", "translation": "文本" },
+        { "id": "series-colors", "source": "Series colors", "translation": "数据系列颜色" },
+        { "id": "preview", "source": "Preview", "translation": "预览" },
+        { "id": "shadow-stack", "source": "Shadow Stack", "translation": "影子栈" },
+        { "id": "new-environment-variable", "source": "New Environment Variable", "translation": "新建环境变量" },
+        { "id": "scope", "source": "Scope", "translation": "作用范围" },
+        { "id": "user-variables", "source": "&User variables", "translation": "用户变量(&U)" },
+        { "id": "system-variables", "source": "&System variables", "translation": "系统变量(&S)" },
+        { "id": "heap-counters", "source": "Heap Counters", "translation": "堆计数器" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-thrdctx",
+      "path": "SystemInformer/thrdctx.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "register", "source": "Register", "translation": "寄存器" },
+        { "id": "value", "source": "Value", "translation": "值" },
+        { "id": "frame", "source": "Frame #%lu", "translation": "帧 #%lu" },
+        { "id": "unable-to-query-the-thread-context", "source": "Unable to query the thread context.", "translation": "无法查询线程上下文。" },
+        { "id": "copy", "source": "&Copy", "translation": "复制(&C)" },
+        { "id": "unavailable", "source": "Unavailable", "translation": "不可用", "expected": 2 },
+        { "id": "general-purpose", "source": "General purpose", "translation": "通用寄存器", "expected": 2 },
+        { "id": "control-and-flags", "source": "Control and flags", "translation": "控制和标志", "expected": 3 },
+        { "id": "segments", "source": "Segments", "translation": "段寄存器", "expected": 2 },
+        { "id": "debug-registers", "source": "Debug registers", "translation": "调试寄存器", "expected": 2 },
+        { "id": "x87-floating-point", "source": "x87 floating point", "translation": "x87 浮点", "expected": 2 },
+        { "id": "cet-shadow-stack", "source": "CET shadow stack", "translation": "CET 影子栈" },
+        { "id": "general-purpose-wow64", "source": "General purpose (WOW64)", "translation": "通用寄存器 (WOW64)" },
+        { "id": "frame-registers", "source": "Frame Registers - ", "translation": "帧寄存器 - " },
+        { "id": "thread-context", "source": "Thread Context - ", "translation": "线程上下文 - " }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-thrdshstk",
+      "path": "SystemInformer/thrdshstk.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "shadow-stack-thread-ssp-0x-64x", "source": "Shadow stack - thread %lu - SSP 0x%016I64x (%s%s)", "translation": "影子栈 - 线程 %lu - SSP 0x%016I64x (%s%s)" },
+        { "id": "enabled", "source": "enabled", "translation": "已启用" },
+        { "id": "disabled", "source": "disabled", "translation": "已禁用" },
+        { "id": "write-enabled", "source": ", write-enabled", "translation": "，可写" },
+        { "id": "address", "source": "Address", "translation": "地址" },
+        { "id": "value", "source": "Value", "translation": "值" },
+        { "id": "symbol", "source": "Symbol", "translation": "符号" },
+        { "id": "type", "source": "Type", "translation": "类型" },
+        { "id": "restore-token", "source": "Restore token", "translation": "还原令牌" },
+        { "id": "return-address", "source": "Return address", "translation": "返回地址" },
+        { "id": "unknown", "source": "Unknown", "translation": "未知" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-thrdstk",
+      "path": "SystemInformer/thrdstk.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "protection", "source": "Protection", "translation": "保护属性" },
+        { "id": "type", "source": "Type", "translation": "类型" },
+        { "id": "stack-valid", "source": "Stack valid", "translation": "堆栈有效" },
+        { "id": "unwind", "source": "Unwind", "translation": "展开信息" },
+        { "id": "cfg-target", "source": "CFG target", "translation": "CFG 目标" },
+        { "id": "language", "source": "Language", "translation": "语言" },
+        { "id": "shadow-stack", "source": "Shadow stack", "translation": "影子栈" },
+        { "id": "unable-to-create-the-window", "source": "Unable to create the window.", "translation": "无法创建窗口。" },
+        { "id": "registers", "source": "&Registers...", "translation": "寄存器(&R)...", "expected": 2 },
+        { "id": "s-hadow-stack", "source": "S&hadow stack...", "translation": "影子栈(&H)..." },
+        { "id": "open-source-link", "source": "Open &source link", "translation": "打开源代码链接(&S)" },
+        { "id": "copy-source-link", "source": "Copy source &link", "translation": "复制源代码链接(&L)" },
+        { "id": "shadow-stack-2", "source": "Shadow stack...", "translation": "影子栈..." },
+        { "id": "unable-to-capture-the-thread-shadow-stack", "source": "Unable to capture the thread shadow stack.", "translation": "无法捕获线程影子栈。" },
+        { "id": "frames-symbols-loaded", "source": "%lu frames, symbols loaded", "translation": "%lu 帧，符号已加载", "expected": 2 }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-systeminformer-tokprp",
+      "path": "SystemInformer/tokprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "identifier-authority", "source": "Identifier Authority", "translation": "标识符颁发机构" },
+        { "id": "rid", "source": "RID", "translation": "相对标识符 (RID)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-customsetuptool-install",
+      "path": "tools/CustomSetupTool/install.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "creating-uninstall-files", "source": "Creating uninstall files...", "translation": "正在创建卸载文件..." }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-customsetuptool-wizard",
+      "path": "tools/CustomSetupTool/wizard.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "invalid-install-location", "source": "Invalid install location.", "translation": "安装位置无效。", "expected": 2 },
+        { "id": "enter-a-full-path-for-example-c-program-files-sy", "source": "Enter a full path, for example C:\\\\Program Files\\\\SystemInformer.", "translation": "请输入完整路径，例如 C:\\\\Program Files\\\\SystemInformer。" },
+        { "id": "this-location-can-t-be-used", "source": "This location can't be used.", "translation": "无法使用此位置。", "expected": 3 },
+        { "id": "uninstalling-removes-the-entire-install-folder-c", "source": "%s\\r\\n\\r\\nUninstalling removes the entire install folder. Choose a dedicated folder, for example C:\\\\Program Files\\\\SystemInformer.", "translation": "%s\\r\\n\\r\\n卸载时会删除整个安装文件夹。请选择一个专用文件夹，例如 C:\\\\Program Files\\\\SystemInformer。" },
+        { "id": "the-folder-could-not-be-resolved-or-it-points-to", "source": "%s\\r\\n\\r\\nThe folder could not be resolved, or it points to the root of a drive.", "translation": "%s\\r\\n\\r\\n无法解析该文件夹，或者它指向驱动器的根目录。" },
+        { "id": "this-folder-is-a-link-to-which-is-a-protected-fo", "source": "%s\\r\\n\\r\\nThis folder is a link to %s, which is a protected folder.", "translation": "%s\\r\\n\\r\\n此文件夹是指向 %s 的链接，而该位置是受保护的文件夹。" },
+        { "id": "the-install-folder-is-a-link", "source": "The install folder is a link.", "translation": "安装文件夹是一个链接。" },
+        { "id": "points-to-system-informer-will-be-installed-into", "source": "%s\\r\\n\\r\\npoints to\\r\\n\\r\\n%s\\r\\n\\r\\nSystem Informer will be installed into the target folder, and uninstalling will delete the target folder and everything in it. Continue?", "translation": "%s\\r\\n\\r\\n指向\\r\\n\\r\\n%s\\r\\n\\r\\nSystem Informer 将安装到目标文件夹中，卸载时会删除目标文件夹及其中的所有内容。是否继续？" },
+        { "id": "the-install-folder-is-not-empty", "source": "The install folder is not empty.", "translation": "安装文件夹不为空。" },
+        { "id": "uninstalling-system-informer-will-delete-this-fo", "source": "%s\\r\\n\\r\\nUninstalling System Informer will delete this folder and everything in it, including files that were not installed by setup. Continue?", "translation": "%s\\r\\n\\r\\n卸载 System Informer 时将删除此文件夹及其中的所有内容，包括不是由安装程序安装的文件。是否继续？" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-28-extendedtools-objprp",
+      "path": "plugins/ExtendedTools/objprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "basic-information", "source": "Basic information", "translation": "基本信息" },
+        { "id": "references", "source": "References", "translation": "引用", "expected": 2 },
+        { "id": "quota-charges", "source": "Quota charges", "translation": "配额占用" },
+        { "id": "object-address", "source": "Object address", "translation": "对象地址" },
+        { "id": "granted-access", "source": "Granted access", "translation": "授予的访问权限" },
+        { "id": "non-paged", "source": "Non-paged", "translation": "非分页配额" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-28-windowexplorer-wndprp",
+      "path": "plugins/WindowExplorer/wndprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "identity", "source": "Identity", "translation": "标识" },
+        { "id": "geometry-and-state", "source": "Geometry and state", "translation": "几何信息和状态" },
+        { "id": "behavior-and-styles", "source": "Behavior and styles", "translation": "行为和样式" },
+        { "id": "automation-and-accessibility", "source": "Automation and accessibility", "translation": "自动化和辅助功能" },
+        { "id": "class-metadata", "source": "Class metadata", "translation": "类元数据" },
+        { "id": "control-styles", "source": "Control styles", "translation": "控件样式" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-28-systeminformer-sessprp",
+      "path": "SystemInformer/sessprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "account-nltest", "source": "Account (nltest)", "translation": "账户 (nltest)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-28-systeminformer-thrdctx",
+      "path": "SystemInformer/thrdctx.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "sse-xmm", "source": "SSE (XMM)", "translation": "SSE 寄存器 (XMM)", "expected": 2 },
+        { "id": "avx-ymm", "source": "AVX (YMM)", "translation": "AVX 寄存器 (YMM)" },
+        { "id": "avx-512", "source": "AVX-512", "translation": "AVX-512 寄存器" },
+        { "id": "neon-v", "source": "NEON (V)", "translation": "NEON 寄存器 (V)" }
+      ]
+    },
+    {
+      "id": "upstream-sync-2026-12-28-systeminformer-tokprp",
+      "path": "SystemInformer/tokprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "anti-tamper", "source": "Anti-tamper", "translation": "防篡改" },
+        { "id": "app-identity-sid", "source": "App identity SID", "translation": "应用标识 SID" },
+        { "id": "app-instance-sid", "source": "App instance SID", "translation": "应用实例 SID" },
+        { "id": "app-suite-sid", "source": "App suite SID", "translation": "应用套件 SID" },
+        { "id": "package", "source": "Package", "translation": "程序包" }
       ]
     }
   ]

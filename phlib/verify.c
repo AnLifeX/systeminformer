@@ -46,6 +46,30 @@ static PPH_HASHTABLE PhpVerifyCacheHashTable = NULL;
 static PH_QUEUED_LOCK PhpVerifyCacheLock = PH_QUEUED_LOCK_INIT;
 #endif
 
+#if defined(PH_BUILD_API)
+typedef struct _PH_SIGNING_ANCHOR
+{
+    PH_STRINGREF Organization;
+    PH_STRINGREF CommonName;
+    // SHA-256 of an issuing authority's public key bits.
+    BYTE IssuerKeyHash[PH_HASH_SHA256_LENGTH];
+} PH_SIGNING_ANCHOR, *PPH_SIGNING_ANCHOR;
+
+static CONST PH_SIGNING_ANCHOR PhpSigningAnchors[] =
+{
+    {
+        PH_STRINGREF_INIT(L"Winsider Seminars & Solutions Inc."),
+        PH_STRINGREF_INIT(L"Winsider Seminars & Solutions Inc."),
+        { // DigiCert Trusted Root G4
+            0x02, 0x46, 0xFF, 0x50, 0x6D, 0x85, 0xB4, 0x85,
+            0x38, 0xF7, 0xBB, 0xF4, 0xF4, 0xF8, 0xCE, 0xBC,
+            0x02, 0x2C, 0x48, 0x8F, 0x97, 0x67, 0x60, 0xD2,
+            0x16, 0xA4, 0x72, 0x5A, 0xDC, 0x4C, 0xDE, 0x72
+        }
+    },
+};
+#endif
+
 static VOID PhpVerifyInitialization(
     VOID
     )
@@ -501,6 +525,7 @@ NTSTATUS PhpCalculateFileHash(
     _Out_ HANDLE *CatAdminHandle
     )
 {
+    NTSTATUS status;
     HANDLE catAdminHandle;
     PUCHAR fileHash;
     ULONG fileHashLength;
@@ -534,9 +559,10 @@ NTSTATUS PhpCalculateFileHash(
 
             if (!CryptCATAdminCalcHashFromFileHandle2(catAdminHandle, FileHandle, &fileHashLength, fileHash, 0))
             {
+                status = PhGetLastWin32ErrorAsNtStatus();
                 CryptCATAdminReleaseContext(catAdminHandle, 0);
                 PhFree(fileHash);
-                return PhGetLastWin32ErrorAsNtStatus();
+                return status;
             }
         }
     }
@@ -549,9 +575,10 @@ NTSTATUS PhpCalculateFileHash(
 
             if (!CryptCATAdminCalcHashFromFileHandle(FileHandle, &fileHashLength, fileHash, 0))
             {
+                status = PhGetLastWin32ErrorAsNtStatus();
                 CryptCATAdminReleaseContext(catAdminHandle, 0);
                 PhFree(fileHash);
-                return PhGetLastWin32ErrorAsNtStatus();
+                return status;
             }
         }
     }
@@ -584,6 +611,7 @@ NTSTATUS PhpVerifyGetHashFromFileHandle(
     _Out_ HANDLE *CatAdminHandle
     )
 {
+    NTSTATUS status;
     HANDLE catAdminHandle;
     CERT_STRONG_SIGN_PARA strongSigPolicy;
 
@@ -610,23 +638,25 @@ NTSTATUS PhpVerifyGetHashFromFileHandle(
     {
         if (!CryptCATAdminCalcHashFromFileHandle2(catAdminHandle, FileHandle, FileHashLength, FileHashBuffer, 0))
         {
+            status = PhGetLastWin32ErrorAsNtStatus();
             CryptCATAdminReleaseContext(catAdminHandle, 0);
-            return PhGetLastWin32ErrorAsNtStatus();
+            return status;
         }
     }
     else
     {
         if (!CryptCATAdminCalcHashFromFileHandle(FileHandle, FileHashLength, FileHashBuffer, 0))
         {
+            status = PhGetLastWin32ErrorAsNtStatus();
             CryptCATAdminReleaseContext(catAdminHandle, 0);
-            return PhGetLastWin32ErrorAsNtStatus();
+            return status;
         }
     }
 
     if (!PhBufferToHexStringBuffer(FileHashBuffer, *FileHashLength, TRUE, HashTagBuffer, HashTagLength, NULL))
     {
         CryptCATAdminReleaseContext(catAdminHandle, 0);
-        return PhGetLastWin32ErrorAsNtStatus();
+        return STATUS_BUFFER_TOO_SMALL;
     }
 
     *CatAdminHandle = catAdminHandle;
@@ -659,7 +689,6 @@ VERIFY_RESULT PhpVerifyFileFromCatalog(
     ULONG fileSizeLimit;
     ULONG fileHashLength = 32; // bytes
     UCHAR fileHash[32];
-    ULONG fileHashTagLength = 128; // wchar
     WCHAR fileHashTag[64 + 1];
     HANDLE catAdminHandle;
     HANDLE catInfoHandle;
@@ -688,7 +717,7 @@ VERIFY_RESULT PhpVerifyFileFromCatalog(
         FileHandle,
         HashAlgorithm,
         fileHashTag,
-        fileHashTagLength,
+        sizeof(fileHashTag),
         fileHash,
         &fileHashLength,
         &catAdminHandle
@@ -1203,6 +1232,238 @@ BOOLEAN PhVerifyFileIsChainedToMicrosoft(
     return result;
 }
 
+#if defined(PH_BUILD_API)
+/**
+ * Checks if a signer's certificate was issued under a public key.
+ *
+ * \param Signer A signer from the state data of a successful verification.
+ * \param KeyHash The SHA-256 hash of the subject public key of the authority.
+ * \return TRUE if a certificate above the signing certificate in the signer's chain holds the
+ * key, FALSE otherwise.
+ * \remarks Every link of a verified chain has a valid signature, so the holder of the key issued
+ * what is below the certificate carrying it. The key is matched rather than a root certificate
+ * because the chain may end at any root the authority is cross-signed under.
+ */
+BOOLEAN PhpIsSignerIssuedUnderKey(
+    _In_ PCRYPT_PROVIDER_SGNR Signer,
+    _In_reads_bytes_(PH_HASH_SHA256_LENGTH) CONST BYTE *KeyHash
+    )
+{
+    for (ULONG i = 1; i < Signer->csCertChain; i++)
+    {
+        PCRYPT_BIT_BLOB publicKey;
+        PH_HASH_CONTEXT hashContext;
+        BYTE hash[PH_HASH_SHA256_LENGTH];
+
+        publicKey = &Signer->pasCertChain[i].pCert->pCertInfo->SubjectPublicKeyInfo.PublicKey;
+
+        // Hashed here, the hash properties of a certificate context can be set by whoever can
+        // write to its store.
+
+        if (!NT_SUCCESS(PhInitializeHash(&hashContext, Sha256HashAlgorithm)))
+            return FALSE;
+        if (!NT_SUCCESS(PhUpdateHash(&hashContext, publicKey->pbData, publicKey->cbData)))
+            return FALSE;
+        if (!NT_SUCCESS(PhFinalHash(&hashContext, hash, sizeof(hash), NULL)))
+            return FALSE;
+
+        if (RtlEqualMemory(hash, KeyHash, PH_HASH_SHA256_LENGTH))
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+/**
+ * Checks if a signer is one of the System Informer signing certificates.
+ *
+ * \param Signer A signer from the state data of a successful verification.
+ * \return TRUE if the signer matches a pinned signing anchor, FALSE otherwise.
+ */
+BOOLEAN PhpIsSystemInformerSigner(
+    _In_ PCRYPT_PROVIDER_SGNR Signer
+    )
+{
+    BOOLEAN result = FALSE;
+    PCERT_INFO certInfo;
+    PH_STRINGREF keyName;
+    PPH_STRING subject;
+    PPH_STRING organization;
+    PPH_STRING commonName;
+
+    if (Signer->csCertChain == 0)
+        return FALSE;
+
+    if (!(certInfo = Signer->pasCertChain[0].pCert->pCertInfo))
+        return FALSE;
+
+    if (!(subject = PhpGetCertNameString(&certInfo->Subject)))
+        return FALSE;
+
+    PhInitializeStringRef(&keyName, L"O");
+    organization = PhpGetX500Value(&subject->sr, &keyName);
+
+    PhInitializeStringRef(&keyName, L"CN");
+    commonName = PhpGetX500Value(&subject->sr, &keyName);
+
+    if (!organization || !commonName)
+        goto CleanupExit;
+
+    for (ULONG i = 0; i < RTL_NUMBER_OF(PhpSigningAnchors); i++)
+    {
+        CONST PH_SIGNING_ANCHOR *anchor = &PhpSigningAnchors[i];
+
+        if (!PhEqualStringRef(&organization->sr, &anchor->Organization, TRUE))
+            continue;
+        if (!PhEqualStringRef(&commonName->sr, &anchor->CommonName, TRUE))
+            continue;
+
+        if (PhpIsSignerIssuedUnderKey(Signer, anchor->IssuerKeyHash))
+        {
+            result = TRUE;
+            break;
+        }
+    }
+
+CleanupExit:
+    if (commonName)
+        PhDereferenceObject(commonName);
+    if (organization)
+        PhDereferenceObject(organization);
+
+    PhDereferenceObject(subject);
+
+    return result;
+}
+
+/**
+ * Verifies that a file is signed with a System Informer signing certificate.
+ *
+ * \param FileHandle A handle to the file. The handle must have FILE_READ_DATA access.
+ *
+ * \return STATUS_SUCCESS if the file carries a trusted signature from one of the pinned signing
+ * anchors, STATUS_INVALID_IMAGE_HASH if the file is unsigned or its signature is not trusted, or
+ * STATUS_TRUST_FAILURE if the signature is trusted but was not made by us.
+ * \remarks Only a signature embedded in the file is considered and the network is not accessed.
+ */
+NTSTATUS PhpVerifyFileHandleIsSystemInformer(
+    _In_ HANDLE FileHandle
+    )
+{
+    NTSTATUS status;
+    WINTRUST_FILE_INFO fileInfo;
+    WINTRUST_DATA trustData;
+    PCRYPT_PROVIDER_DATA provData;
+    PCRYPT_PROVIDER_SGNR sgnr;
+
+    if (PhBeginInitOnce(&PhpVerifyInitOnce))
+    {
+        PhpVerifyInitialization();
+        PhEndInitOnce(&PhpVerifyInitOnce);
+    }
+
+    if (!PhpVerifyCacheHashTable)
+        return STATUS_NOT_SUPPORTED;
+
+    memset(&fileInfo, 0, sizeof(WINTRUST_FILE_INFO));
+    fileInfo.cbStruct = sizeof(WINTRUST_FILE_INFO);
+    fileInfo.pgKnownSubject = (PGUID)&WINTRUST_KNOWN_SUBJECT_PE_IMAGE;
+    fileInfo.hFile = FileHandle;
+
+    memset(&trustData, 0, sizeof(WINTRUST_DATA));
+    trustData.cbStruct = sizeof(WINTRUST_DATA);
+    trustData.dwUIChoice = WTD_UI_NONE;
+    trustData.fdwRevocationChecks = WTD_REVOKE_NONE;
+    trustData.dwUnionChoice = WTD_CHOICE_FILE;
+    trustData.pFile = &fileInfo;
+    trustData.dwStateAction = WTD_STATEACTION_VERIFY;
+    trustData.dwProvFlags = WTD_SAFER_FLAG | WTD_DISABLE_MD2_MD4 | WTD_CACHE_ONLY_URL_RETRIEVAL;
+
+    if (WinVerifyTrust_I(INVALID_HANDLE_VALUE, &WinTrustActionGenericVerifyV2, &trustData) == 0)
+    {
+        status = STATUS_TRUST_FAILURE;
+        provData = PhGetCryptProviderDataFromStateData(trustData.hWVTStateData);
+
+        for (ULONG i = 0; sgnr = PhGetCryptProviderSignerFromChain(provData, i, FALSE, 0); i++)
+        {
+            if (PhpIsSystemInformerSigner(sgnr))
+            {
+                status = STATUS_SUCCESS;
+                break;
+            }
+        }
+    }
+    else
+    {
+        status = STATUS_INVALID_IMAGE_HASH;
+    }
+
+    trustData.dwStateAction = WTD_STATEACTION_CLOSE;
+    WinVerifyTrust_I(INVALID_HANDLE_VALUE, &WinTrustActionGenericVerifyV2, &trustData);
+
+    return status;
+}
+#endif
+
+/**
+ * Verifies that a file is signed with a System Informer signing certificate.
+ *
+ * \param FileName A file name.
+ * \param NativeFileName Specify TRUE if the file name is a native path.
+ *
+ * \return TRUE if the file carries a trusted signature from one of the pinned signing
+ * anchors, otherwise FALSE. See PhpVerifyFileHandleIsSystemInformer.
+ */
+BOOLEAN PhVerifyFileIsSystemInformer(
+    _In_ PCPH_STRINGREF FileName,
+    _In_ BOOLEAN NativeFileName
+    )
+{
+#if !defined(PH_BUILD_API)
+    UNREFERENCED_PARAMETER(FileName);
+    UNREFERENCED_PARAMETER(NativeFileName);
+
+    return TRUE;
+#else
+    NTSTATUS status;
+    HANDLE fileHandle;
+
+    if (NativeFileName)
+    {
+        status = PhCreateFile(
+            &fileHandle,
+            FileName,
+            FILE_READ_DATA | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+            FILE_ATTRIBUTE_NORMAL,
+            FILE_SHARE_READ | FILE_SHARE_DELETE,
+            FILE_OPEN,
+            FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
+            );
+    }
+    else
+    {
+        status = PhCreateFileWin32(
+            &fileHandle,
+            PhGetStringRefZ(FileName),
+            FILE_READ_DATA | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+            FILE_ATTRIBUTE_NORMAL,
+            FILE_SHARE_READ | FILE_SHARE_DELETE,
+            FILE_OPEN,
+            FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
+            );
+    }
+
+    if (!NT_SUCCESS(status))
+        return FALSE;
+
+    status = PhpVerifyFileHandleIsSystemInformer(fileHandle);
+
+    NtClose(fileHandle);
+
+    return NT_SUCCESS(status);
+#endif
+}
+
 /**
  * Checks if two verification cache entries are equal.
  *
@@ -1400,11 +1661,16 @@ VERIFY_RESULT PhVerifyFileCached(
 
     PhSetFileIoPriorityHint(fileHandle, IoPriorityVeryLow);
 
+    // The cache key is (FileName, USN). Without a USN (FAT/exFAT, SMB, NTFS with no active journal)
+    // replacing the file would not change the key, so the result is neither looked up nor cached.
+    if (!NT_SUCCESS(PhGetFileUsn(fileHandle, &sequenceNumber)))
+        sequenceNumber = 0;
+
+    if (sequenceNumber != 0)
     {
         PPH_VERIFY_CACHE_ENTRY entry;
         PH_VERIFY_CACHE_ENTRY lookupEntry;
 
-        PhGetFileUsn(fileHandle, &sequenceNumber);
         lookupEntry.FileName = FileName;
         lookupEntry.SequenceNumber = sequenceNumber;
 
@@ -1449,7 +1715,7 @@ VERIFY_RESULT PhVerifyFileCached(
             signerName = NULL;
         }
 
-        if (!CachedOnly) // if (result != VrUnknown)
+        if (!CachedOnly && sequenceNumber != 0) // if (result != VrUnknown)
         {
             PH_VERIFY_CACHE_ENTRY newEntry;
 
@@ -1843,7 +2109,6 @@ BOOLEAN PhVerifyCertificateIsMicrosoftRootChain(
 }
 
 #include <mssip.h>
-#pragma comment(lib, "crypt32.lib")
 
 #include <pshpack1.h>
 typedef struct _SPC_PE_IMAGE_PAGE_HASHES_V1

@@ -195,6 +195,7 @@ VOID PhPinMiniInformation(
                 NULL
                 );
             ShowWindow(PhMipWindow, SW_SHOW);
+            PhUpdateWindow(PhMipWindow);
 
             if (PhGetIntegerSetting(SETTING_MINI_INFO_WINDOW_PINNED))
                 PhMipSetPinned(TRUE, TRUE);
@@ -235,7 +236,12 @@ VOID PhPinMiniInformation(
         PhInitializeWindowTheme(PhMipContainerWindow, PhEnableThemeSupport);
         MipSetActiveBorderColor();
 
+        // Refresh the class brush before showing; the brush captured at registration
+        // is deleted on palette changes made while the container is hidden. (dmex)
+        PhUpdateWindowClassBackground(PhMipContainerWindow);
+
         ShowWindow(PhMipContainerWindow, (Flags & PH_MINIINFO_ACTIVATE_WINDOW) ? SW_SHOW : SW_SHOWNOACTIVATE);
+        PhUpdateWindow(PhMipContainerWindow);
     }
     else if (adjustPinResult == HideAdjustPinResult)
     {
@@ -430,7 +436,7 @@ RTL_ATOM PhMipContainerInitializeWindowClass(
     wcex.cbWndExtra = sizeof(PVOID);
     wcex.hInstance = NtCurrentImageBase();
     wcex.hCursor = PhLoadCursor(NULL, IDC_ARROW);
-    wcex.hbrBackground = PhThemeWindowBackgroundBrush;// (HBRUSH)(COLOR_BTNFACE + 1);
+    wcex.hbrBackground = PhGetThemeWindowBackgroundBrush();
     name = PhaGetStringSetting(SETTING_MINI_INFO_CONTAINER_CLASS_NAME);
     wcex.lpszClassName = PhGetStringOrDefault(name, SETTING_MINI_INFO_CONTAINER_CLASS_NAME);
 
@@ -521,7 +527,7 @@ VOID PhMipContainerOnSize(
     if (PhMipWindow)
     {
         PhMipLayout();
-        InvalidateRect(PhMipWindow, NULL, FALSE);
+        PhInvalidateRect(PhMipWindow, NULL, FALSE);
     }
 }
 
@@ -906,14 +912,14 @@ VOID PhMipCalculateWindowRectangle(
         sourceTop = SourcePoint->y;
         sourceBottom = SourcePoint->y;
 
-        if ((sourceWindow = WindowFromPoint(*SourcePoint)) &&
-            PhGetWindowRect(sourceWindow, &sourceWindowRect))
+        sourceWindow = WindowFromPoint(*SourcePoint);
+        if (sourceWindow && PhGetWindowRect(sourceWindow, &sourceWindowRect))
         {
             sourceTop = sourceWindowRect.top;
             sourceBottom = sourceWindowRect.bottom;
         }
 
-        gap = MulDiv(4, PhGetWindowDpi(PhMipContainerWindow), USER_DEFAULT_SCREEN_DPI);
+        gap = PhMultiplyDivideSigned(4, PhGetWindowDpi(PhMipContainerWindow), USER_DEFAULT_SCREEN_DPI);
         top = sourceTop - windowRectangle.Height - gap;
 
         if (haveBounds && top < bounds.Top)
@@ -984,7 +990,7 @@ VOID PhMipInitializeParameters(
     CurrentParameters.SetSectionText = PhMipSetSectionText;
 
     SelectFont(hdc, originalFont);
-    ReleaseDC(PhMipWindow, hdc);
+    PhReleaseDC(PhMipWindow, hdc);
 }
 
 _Function_class_(PH_MINIINFO_CREATE_SECTION)
@@ -1242,7 +1248,7 @@ VOID PhMipSetPinned(
     if (Update)
     {
         PhSetWindowStyle(PhMipContainerWindow, WS_DLGFRAME | WS_SYSMENU, Pinned ? (WS_DLGFRAME | WS_SYSMENU) : 0);
-        SetWindowPos(PhMipContainerWindow, NULL, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        PhSetWindowFrameChanged(PhMipContainerWindow);
     }
 
     PhMipPinned = Pinned;
@@ -1276,7 +1282,7 @@ VOID PhMipShowSectionMenu(
         PhInsertEMenuItem(menu, menuItem, ULONG_MAX);
     }
 
-    GetCursorPos(&point);
+    PhGetCursorPos(&point);
     menuItem = PhShowEMenu(menu, PhMipWindow, PH_EMENU_SHOW_LEFTRIGHT,
         PH_ALIGN_LEFT | PH_ALIGN_TOP, point.x, point.y);
 
@@ -2176,7 +2182,7 @@ BOOLEAN PhMipListSectionTreeNewCallback(
 
                     if (node = PhMipGetSelectedGroupNode(listSection))
                     {
-                        if (GetKeyState(VK_CONTROL) >= 0)
+                        if (!PhGetKeyState(VK_CONTROL))
                         {
                             PhMipHandleListSectionCommand(listSection, node->ProcessGroup, ID_PROCESS_GOTOPROCESS);
                         }
@@ -3191,7 +3197,7 @@ static BOOLEAN NTAPI PhMipGraphsListSectionCallback(
             if (graphsSection && graphsSection->TreeNewHandle)
             {
                 PhMipGraphsInvalidateStates(graphsSection);
-                InvalidateRect(graphsSection->TreeNewHandle, NULL, FALSE);
+                PhInvalidateRect(graphsSection->TreeNewHandle, NULL, FALSE);
             }
         }
         return TRUE;
@@ -3516,7 +3522,18 @@ static BOOLEAN PhMipGraphsTreeNewCallback(
             graphRect.right -= padding;
 
             graphHeight = graphRect.bottom - graphRect.top;
-            borderColor = PhCsGraphColorMode == 0 ? RGB(0xc7, 0xc7, 0xc7) : RGB(0x00, 0x57, 0x00);
+            switch (PhSiGetGraphPalette())
+            {
+            case PhSiGraphPaletteLight:
+                borderColor = RGB(0xc7, 0xc7, 0xc7);
+                break;
+            case PhSiGraphPaletteDark:
+                borderColor = PhThemeWindowBorderColor;
+                break;
+            default:
+                borderColor = RGB(0x00, 0x57, 0x00);
+                break;
+            }
 
             textRect = graphRect;
             textRect.left += padding;
@@ -3525,7 +3542,7 @@ static BOOLEAN PhMipGraphsTreeNewCallback(
             if (graphRect.right > graphRect.left && graphRect.bottom > graphRect.top)
             {
                 memset(&drawInfo, 0, sizeof(PH_GRAPH_DRAW_INFO));
-                drawInfo.BackColor = (PhCsGraphColorMode == 0) ? RGB(0xef, 0xef, 0xef) : RGB(0x00, 0x00, 0x00);
+                drawInfo.BackColor = PhSiGetGraphPalette() == PhSiGraphPaletteLight ? RGB(0xef, 0xef, 0xef) : RGB(0x00, 0x00, 0x00);
                 drawInfo.Width = graphRect.right - graphRect.left;
                 drawInfo.Height = graphHeight;
                 drawInfo.Step = 2;
@@ -3570,8 +3587,8 @@ static BOOLEAN PhMipGraphsTreeNewCallback(
             }
 
             SetDCBrushColor(hdc, borderColor);
-            oldBrush = SelectBrush(hdc, PhGetStockBrush(DC_BRUSH));
-            FrameRect(hdc, &graphRect, PhGetStockBrush(DC_BRUSH));
+            oldBrush = SelectBrush(hdc, PhStockDcBrush);
+            FrameRect(hdc, &graphRect, PhStockDcBrush);
             SelectBrush(hdc, oldBrush);
 
             SetBkMode(hdc, TRANSPARENT);
