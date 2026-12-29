@@ -11371,7 +11371,7 @@
       "context": "L\"{text}\"",
       "items": [
         { "id": "now-in", "source": "Now in ", "translation": "当前为" },
-        { "id": "mode-so-graphs-use", "source": " mode, so graphs use ", "translation": "，图表使用" }
+        { "id": "mode-so-graphs-use", "source": " mode, so graphs use ", "translation": "，图表使用 " }
       ]
     },
     {
