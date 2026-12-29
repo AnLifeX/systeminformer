@@ -466,7 +466,7 @@
         { "id": "automatic-scanning", "source": "Automatic scanning", "translation": "自动扫描", "expected": 2 },
         { "id": "automatic-submission", "source": "Automatic submission", "translation": "自动提交" },
         { "id": "change", "source": "Change", "translation": "更改", "expected": 2 },
-        { "id": "api-key", "source": "API key:", "translation": "API 密钥：", "expected": 2 },
+        { "id": "api-key", "source": "API key:", "translation": "密钥：", "expected": 2 },
         { "id": "scan-exclusions", "source": "Scan exclusions", "translation": "扫描排除项" },
         { "id": "remove", "source": "Remove", "translation": "移除" },
         { "id": "add", "source": "Add", "translation": "添加" },
@@ -499,7 +499,7 @@
         { "id": "process", "source": "Process", "translation": "进程" },
         { "id": "command-line", "source": "Command line:", "translation": "命令行：", "expected": 2 },
         { "id": "current-directory", "source": "Current directory:", "translation": "当前目录：" },
-        { "id": "started", "source": "Started:", "translation": "启动时间：", "expected": 2 },
+        { "id": "started", "source": "Started:", "translation": "启动：", "expected": 2 },
         { "id": "image-file-win32", "source": "Image file name (Win32):", "translation": "映像文件名（Win32）：" },
         { "id": "parent-console", "source": "Parent console:", "translation": "父控制台：" },
         { "id": "parent-process", "source": "Parent process:", "translation": "父进程：" },
@@ -517,11 +517,11 @@
         { "id": "close", "source": "Close", "translation": "关闭", "expected": 26 },
         { "id": "about", "source": "About", "translation": "关于" },
         { "id": "diagnostics", "source": "Diagnostics", "translation": "诊断" },
-        { "id": "type", "source": "Type:", "translation": "类型：", "expected": 4 },
+        { "id": "type", "source": "Type:", "translation": "类型:", "expected": 4 },
         { "id": "start-type", "source": "Start type:", "translation": "启动类型：", "expected": 2 },
         { "id": "error-control", "source": "Error control:", "translation": "错误控制：", "expected": 2 },
         { "id": "group", "source": "Group:", "translation": "组：" },
-        { "id": "binary-path", "source": "Binary path:", "translation": "二进制路径：", "expected": 2 },
+        { "id": "binary-path", "source": "Binary path:", "translation": "二进制路径:", "expected": 2 },
         { "id": "browse", "source": "Browse...", "translation": "浏览...", "expected": 3 },
         { "id": "user-account", "source": "User account:", "translation": "用户账户：" },
         { "id": "password", "source": "Password:", "translation": "密码：", "expected": 2 },
@@ -538,7 +538,7 @@
         { "id": "token", "source": "Token", "translation": "令牌", "expected": 2 },
         { "id": "default-token", "source": "Default token", "translation": "默认令牌" },
         { "id": "integrity", "source": "Integrity", "translation": "完整性级别" },
-        { "id": "user", "source": "User:", "translation": "用户：", "expected": 2 },
+        { "id": "user", "source": "User:", "translation": "用户:", "expected": 2 },
         { "id": "session", "source": "Session:", "translation": "会话：" },
         { "id": "unknown", "source": "Unknown", "translation": "未知", "expected": 11 },
         { "id": "advanced", "source": "Advanced", "translation": "高级", "expected": 6 },
@@ -550,8 +550,8 @@
         { "id": "progress", "source": "Progress", "translation": "进度" },
         { "id": "please-wait", "source": "Please wait...", "translation": "请稍候..." },
         { "id": "pagefiles", "source": "Pagefiles", "translation": "页面文件" },
-        { "id": "owner", "source": "Owner:", "translation": "所有者：", "expected": 2 },
-        { "id": "name", "source": "Name:", "translation": "名称：", "expected": 9 },
+        { "id": "owner", "source": "Owner:", "translation": "所有者:", "expected": 2 },
+        { "id": "name", "source": "Name:", "translation": "名称:", "expected": 9 },
         { "id": "statistics", "source": "Statistics", "translation": "统计信息", "expected": 2 },
         { "id": "memory", "source": "Memory", "translation": "内存", "expected": 5 },
         { "id": "affinity", "source": "Affinity", "translation": "处理器相关性" },
@@ -559,8 +559,8 @@
         { "id": "deselect-all", "source": "Deselect all", "translation": "全部取消" },
         { "id": "system-information", "source": "System Information", "translation": "系统信息" },
         { "id": "message", "source": "Message", "translation": "消息" },
-        { "id": "title", "source": "Title:", "translation": "标题：" },
-        { "id": "text", "source": "Text:", "translation": "文本：", "expected": 3 },
+        { "id": "title", "source": "Title:", "translation": "标题:" },
+        { "id": "text", "source": "Text:", "translation": "文本:", "expected": 3 },
         { "id": "session-properties", "source": "Session Properties", "translation": "会话属性" },
         { "id": "monitor", "source": "Monitor", "translation": "监视器" },
         { "id": "pause", "source": "Pause", "translation": "暂停", "expected": 2 },
@@ -568,7 +568,7 @@
         { "id": "clear", "source": "Clear", "translation": "清除", "expected": 3 },
         { "id": "symbols", "source": "Symbols", "translation": "符号" },
         { "id": "search-engine", "source": "Search engine:", "translation": "搜索引擎：" },
-        { "id": "pe-viewer", "source": "PE viewer:", "translation": "PE 查看器：" },
+        { "id": "pe-viewer", "source": "PE viewer:", "translation": "PE 查看器:" },
         { "id": "font", "source": "Font...", "translation": "字体..." },
         { "id": "make-default", "source": "Make default...", "translation": "设为默认..." },
         { "id": "highlighting", "source": "Highlighting", "translation": "突出显示" },
@@ -611,7 +611,7 @@
         { "id": "description-label", "source": "Description:", "translation": "描述：", "expected": 3 },
         { "id": "context-switches", "source": "Context switches", "translation": "上下文切换", "expected": 3 },
         { "id": "interrupts", "source": "Interrupts", "translation": "中断", "expected": 3 },
-        { "id": "dpcs", "source": "DPCs", "translation": "延迟过程调用", "expected": 2 },
+        { "id": "dpcs", "source": "DPCs", "translation": "DPC", "expected": 2 },
         { "id": "system-calls", "source": "System calls", "translation": "系统调用", "expected": 3 },
         { "id": "exception-dispatches", "source": "Exception dispatches", "translation": "异常分派", "expected": 3 },
         { "id": "latency", "source": "Latency", "translation": "延迟", "expected": 3 },
@@ -620,7 +620,7 @@
         { "id": "policy", "source": "Policy", "translation": "策略", "expected": 2 },
         { "id": "elevated-label", "source": "Elevated:", "translation": "已提升：", "expected": 2 },
         { "id": "virtualization-label", "source": "Virtualization:", "translation": "虚拟化：", "expected": 2 },
-        { "id": "user-sid", "source": "User SID:", "translation": "用户 SID：", "expected": 2 },
+        { "id": "user-sid", "source": "User SID:", "translation": "用户 SID:", "expected": 2 },
         { "id": "image-file-name", "source": "Image file name:", "translation": "映像文件名：", "expected": 2 },
         { "id": "signaled", "source": "Signaled:", "translation": "已触发：", "expected": 2 },
         { "id": "value", "source": "Value:", "translation": "值：", "expected": 3 },
@@ -637,8 +637,8 @@
         { "id": "browse-plain", "source": "Browse", "translation": "浏览", "expected": 2 },
         { "id": "current", "source": "Current", "translation": "当前", "expected": 2 },
         { "id": "status", "source": "Status", "translation": "状态", "expected": 2 },
-        { "id": "reads", "source": "Reads", "translation": "读取次数", "expected": 2 },
-        { "id": "writes", "source": "Writes", "translation": "写入次数", "expected": 2 },
+        { "id": "reads", "source": "Reads", "translation": "读 I/O", "expected": 2 },
+        { "id": "writes", "source": "Writes", "translation": "写 I/O", "expected": 2 },
         { "id": "read-bytes", "source": "Read bytes", "translation": "读取字节", "expected": 2 },
         { "id": "write-bytes", "source": "Write bytes", "translation": "写入字节", "expected": 2 },
         { "id": "other", "source": "Other", "translation": "其他", "expected": 2 },
@@ -647,7 +647,7 @@
         { "id": "physical-memory-label", "source": "Physical memory:", "translation": "物理内存：" },
         { "id": "total-physical", "source": "Total physical", "translation": "物理内存总量" },
         { "id": "working-set", "source": "Working set", "translation": "内存工作集" },
-        { "id": "virtual-size", "source": "Virtual size", "translation": "虚拟地址空间" },
+        { "id": "virtual-size", "source": "Virtual size", "translation": "虚拟大小" },
         { "id": "paged-pool", "source": "Paged pool", "translation": "分页池" },
         { "id": "non-paged-pool", "source": "Non-paged pool", "translation": "非分页池" },
         { "id": "page-faults", "source": "Page faults", "translation": "缺页次数" },
@@ -657,15 +657,15 @@
         { "id": "free", "source": "Free", "translation": "空闲", "expected": 2 },
         { "id": "modified", "source": "Modified", "translation": "已修改", "expected": 2 },
         { "id": "standby", "source": "Standby", "translation": "备用", "expected": 2 },
-        { "id": "modified-no-write", "source": "Modified no-write", "translation": "已修改（禁止写回）", "expected": 2 },
-        { "id": "modified-pagefile", "source": "Modified pagefile", "translation": "已修改（页面文件）", "expected": 2 },
+        { "id": "modified-no-write", "source": "Modified no-write", "translation": "已修改不写回", "expected": 2 },
+        { "id": "modified-pagefile", "source": "Modified pagefile", "translation": "已修改页面文件", "expected": 2 },
         { "id": "ready", "source": "Ready", "translation": "就绪", "expected": 2 },
         { "id": "reserved", "source": "Reserved", "translation": "已保留" },
         { "id": "private", "source": "Private", "translation": "专用" },
         { "id": "peak", "source": "Peak", "translation": "峰值" },
         { "id": "total", "source": "Total", "translation": "总计" },
-        { "id": "usage", "source": "Usage", "translation": "使用量" },
-        { "id": "uptime", "source": "Uptime", "translation": "运行时间" },
+        { "id": "usage", "source": "Usage", "translation": "用量" },
+        { "id": "uptime", "source": "Uptime", "translation": "已运行" },
         { "id": "topology", "source": "Topology", "translation": "拓扑" },
         { "id": "totals", "source": "Totals", "translation": "汇总" },
         { "id": "paging", "source": "Paging", "translation": "分页" },
@@ -876,8 +876,8 @@
         { "id": "disk-drives", "source": "Disk Drives", "translation": "磁盘驱动器" },
         { "id": "select-disk", "source": "Select disk devices to show on the system information window:", "translation": "选择要在系统信息窗口中显示的磁盘设备：" },
         { "id": "show-hidden-devices", "source": "Show hidden devices", "translation": "显示隐藏的设备" },
-        { "id": "read-label", "source": "Read:", "translation": "读取：" },
-        { "id": "write-label", "source": "Write:", "translation": "写入：" },
+        { "id": "read-label", "source": "Read:", "translation": "读取:" },
+        { "id": "write-label", "source": "Write:", "translation": "写入:" },
         { "id": "bytes-read", "source": "Bytes read", "translation": "读取字节数" },
         { "id": "bytes-written", "source": "Bytes written", "translation": "写入字节数" },
         { "id": "active-time", "source": "Active time", "translation": "活动时间" },
@@ -886,12 +886,12 @@
         { "id": "queue-delta", "source": "Queue delta", "translation": "队列变化" },
         { "id": "split-total", "source": "Split total", "translation": "拆分 I/O 总数" },
         { "id": "volumes", "source": "Volume(s)", "translation": "卷" },
-        { "id": "send-label", "source": "Send:", "translation": "发送：" },
-        { "id": "receive-label", "source": "Receive:", "translation": "接收：" },
+        { "id": "send-label", "source": "Send:", "translation": "发送:" },
+        { "id": "receive-label", "source": "Receive:", "translation": "接收:" },
         { "id": "rapl-name", "source": "RAPL name", "translation": "RAPL 名称" },
-        { "id": "package", "source": "Package:", "translation": "处理器封装：" },
-        { "id": "core", "source": "Core:", "translation": "核心：" },
-        { "id": "dram-label", "source": "DRAM:", "translation": "DRAM：" },
+        { "id": "package", "source": "Package:", "translation": "封装：" },
+        { "id": "core", "source": "Core:", "translation": "核心:" },
+        { "id": "dram-label", "source": "DRAM:", "translation": "内存：" },
         { "id": "total-label", "source": "Total:", "translation": "总计：" },
         { "id": "power-usage", "source": "Power usage", "translation": "功耗" },
         { "id": "cpu-package", "source": "CPU package", "translation": "CPU 封装" },
@@ -901,7 +901,6 @@
         { "id": "rapl-devices", "source": "RAPL Devices", "translation": "RAPL 设备" },
         { "id": "select-energy", "source": "Select energy devices to show on the system information window:", "translation": "选择要在系统信息窗口中显示的能耗设备：" },
         { "id": "gpu-name", "source": "GPU name", "translation": "GPU 名称" },
-        { "id": "gpu-label", "source": "GPU:", "translation": "GPU：" },
         { "id": "dedicated-label", "source": "Dedicated memory:", "translation": "专用显存：" },
         { "id": "shared-label", "source": "Shared memory:", "translation": "共享显存：" },
         { "id": "power-label", "source": "Power Usage:", "translation": "功耗：" },
@@ -984,9 +983,9 @@
         { "id": "send-bytes-label", "source": "Send bytes:", "translation": "发送字节数：" },
         { "id": "gpu-nodes", "source": "GPU Nodes", "translation": "GPU 节点" },
         { "id": "npu-nodes", "source": "NPU Nodes", "translation": "NPU 节点" },
-        { "id": "reads", "source": "Reads", "translation": "读取次数" },
+        { "id": "reads", "source": "Reads", "translation": "读 I/O" },
         { "id": "read-bytes", "source": "Read bytes", "translation": "读取字节数" },
-        { "id": "writes", "source": "Writes", "translation": "写入次数" },
+        { "id": "writes", "source": "Writes", "translation": "写 I/O" },
         { "id": "write-bytes", "source": "Write bytes", "translation": "写入字节数" },
         { "id": "gpu-details", "source": "GPU Adapter Details", "translation": "GPU 适配器详细信息" },
         { "id": "npu-details", "source": "NPU Adapter Details", "translation": "NPU 适配器详细信息" },
@@ -1012,9 +1011,9 @@
         { "id": "open-file", "source": "Open File...", "translation": "打开文件..." },
         { "id": "receive", "source": "Receive", "translation": "接收" },
         { "id": "send", "source": "Send", "translation": "发送" },
-        { "id": "receives", "source": "Receives", "translation": "接收次数" },
+        { "id": "receives", "source": "Receives", "translation": "接收数" },
         { "id": "receive-bytes", "source": "Receive bytes", "translation": "接收字节数" },
-        { "id": "sends", "source": "Sends", "translation": "发送次数" },
+        { "id": "sends", "source": "Sends", "translation": "发送数" },
         { "id": "send-bytes", "source": "Send bytes", "translation": "发送字节数" },
         { "id": "handles", "source": "Handles", "translation": "句柄" },
         { "id": "handles-total", "source": "Total handles found:", "translation": "找到的句柄总数：" },
@@ -1516,9 +1515,9 @@
       "path": "SystemInformer/SystemInformer.rc",
       "context": "\"{text}\"",
       "items": [
-        { "id": "icon-label", "source": "Icon:", "translation": "图标：" },
-        { "id": "timeout", "source": "Timeout (s):", "translation": "超时（秒）：" },
-        { "id": "max-size-unit", "source": "Max. size unit:", "translation": "最大大小单位：" },
+        { "id": "icon-label", "source": "Icon:", "translation": "图标:" },
+        { "id": "timeout", "source": "Timeout (s):", "translation": "超时（秒）:" },
+        { "id": "max-size-unit", "source": "Max. size unit:", "translation": "最大单位：" },
         { "id": "icon-processes", "source": "Icon processes:", "translation": "进程图标数量：" },
         { "id": "monospace", "source": "Monospace...", "translation": "等宽字体..." },
         { "id": "graph-history", "source": "Graph history length:", "translation": "图表历史长度：" },
@@ -1543,7 +1542,7 @@
         { "id": "one-graph", "source": "&Show one graph per CPU", "translation": "每个 CPU 显示一个图表(&S)" },
         { "id": "context-switch-delta", "source": "Context switches delta", "translation": "上下文切换频率" },
         { "id": "interrupts-delta", "source": "Interrupts delta", "translation": "中断频率" },
-        { "id": "dpcs-delta", "source": "DPCs delta", "translation": "延迟过程调用频率" },
+        { "id": "dpcs-delta", "source": "DPCs delta", "translation": "DPC 频率" },
         { "id": "syscalls-delta", "source": "System calls delta", "translation": "系统调用频率" },
         { "id": "cores", "source": "Cores", "translation": "核心数" },
         { "id": "sockets", "source": "Sockets", "translation": "插槽数" },
@@ -1554,9 +1553,9 @@
         { "id": "dpc-full", "source": "Deferred procedure calls", "translation": "延迟过程调用（DPC）" },
         { "id": "deltas", "source": "Deltas", "translation": "变化量" },
         { "id": "commit-charge", "source": "Commit charge", "translation": "提交量" },
-        { "id": "cache-ws", "source": "Cache WS", "translation": "缓存工作集" },
-        { "id": "kernel-ws", "source": "Kernel WS", "translation": "内核工作集" },
-        { "id": "driver-ws", "source": "Driver WS", "translation": "驱动程序工作集" },
+        { "id": "cache-ws", "source": "Cache WS", "translation": "缓存 WS" },
+        { "id": "kernel-ws", "source": "Kernel WS", "translation": "内核 WS" },
+        { "id": "driver-ws", "source": "Driver WS", "translation": "驱动 WS" },
         { "id": "allocs-delta", "source": "Allocs delta", "translation": "分配频率", "expected": 2 },
         { "id": "frees-delta", "source": "Frees delta", "translation": "释放频率", "expected": 2 },
         { "id": "priority-0", "source": "Priority 0", "translation": "优先级 0", "expected": 2 },
@@ -1589,11 +1588,11 @@
         { "id": "read-bytes-delta", "source": "Read bytes delta", "translation": "读取速率" },
         { "id": "writes-delta", "source": "Writes delta", "translation": "写入频率" },
         { "id": "write-bytes-delta", "source": "Write bytes delta", "translation": "写入速率" },
-        { "id": "other-delta", "source": "Other delta", "translation": "其他操作频率" },
+        { "id": "other-delta", "source": "Other delta", "translation": "其他频率" },
         { "id": "other-bytes-delta", "source": "Other bytes delta", "translation": "其他传输速率" },
         { "id": "io-totals", "source": "I/O totals", "translation": "I/O 总计" },
         { "id": "memory-lists-title", "source": "Memory Lists", "translation": "内存页面列表" },
-        { "id": "bad", "source": "Bad", "translation": "损坏" },
+        { "id": "bad", "source": "Bad", "translation": "坏" },
         { "id": "repurposed", "source": "(Repurposed)", "translation": "（已重新分配）" },
         { "id": "supported", "source": "Supported:", "translation": "是否支持：" },
         { "id": "apply", "source": "Apply", "translation": "应用" },
@@ -5142,10 +5141,8 @@
       "items": [
         { "id": "virtualized", "source": "Virtualized:", "translation": "已虚拟化：" },
         { "id": "primary-group", "source": "Primary group:", "translation": "主要组：" },
-        { "id": "uiaccess", "source": "UIAccess:", "translation": "UIAccess：" },
         { "id": "linked-token", "source": "Linked token", "translation": "关联令牌" },
         { "id": "source", "source": "Source", "translation": "来源" },
-        { "id": "luid", "source": "LUID:", "translation": "LUID：" },
         { "id": "capabilities", "source": "Capabilities", "translation": "功能" }
       ]
     },
@@ -5290,7 +5287,7 @@
         { "id": "max-hops", "source": "Max Tracert Hops:", "translation": "最大跟踪跃点数：" },
         { "id": "extended-tcp", "source": "Enable extended TCP statistics", "translation": "启用扩展 TCP 统计信息" },
         { "id": "account", "source": "MaxMind GeoLite Account ID:", "translation": "MaxMind GeoLite 账户 ID：" },
-        { "id": "license", "source": "MaxMind GeoLite License Key:", "translation": "MaxMind GeoLite 许可证密钥：" },
+        { "id": "license", "source": "MaxMind GeoLite License Key:", "translation": "MaxMind GeoLite 许可证密钥:" },
         { "id": "open-conf", "source": "Open GeoIP.conf", "translation": "打开 GeoIP.conf" },
         { "id": "change", "source": "Change", "translation": "更改", "expected": 2 },
         { "id": "download", "source": "Download update", "translation": "下载更新" },
@@ -5540,7 +5537,7 @@
         { "id": "properties", "source": "Properties", "translation": "属性" },
         { "id": "preview", "source": "Preview", "translation": "预览" },
         { "id": "dialog", "source": "Dialog", "translation": "属性编辑" },
-        { "id": "name", "source": "Name:", "translation": "名称：" },
+        { "id": "name", "source": "Name:", "translation": "名称:" },
         { "id": "value", "source": "Value:", "translation": "值：" },
         { "id": "ok", "source": "OK", "translation": "确定", "expected": 2 },
         { "id": "cancel", "source": "Cancel", "translation": "取消", "expected": 2 }
@@ -5880,7 +5877,7 @@
         { "id": "job", "source": "Job", "translation": "作业" },
         { "id": "job-processes", "source": "Processes in job:", "translation": "作业中的进程：" },
         { "id": "add", "source": "Add...", "translation": "添加..." },
-        { "id": "limits", "source": "Limits:", "translation": "限制：" },
+        { "id": "limits", "source": "Limits:", "translation": "限制:" },
         { "id": "event", "source": "Event", "translation": "事件" },
         { "id": "set", "source": "Set", "translation": "设置" },
         { "id": "pulse", "source": "Pulse", "translation": "触发脉冲" },
@@ -5897,10 +5894,10 @@
         { "id": "total-processes", "source": "Total processes", "translation": "进程总数" },
         { "id": "job-limit-terminated", "source": "Terminated due to job limits", "translation": "因作业限制而终止" },
         { "id": "time", "source": "Time", "translation": "时间" },
-        { "id": "user-time", "source": "User time", "translation": "用户态时间" },
-        { "id": "kernel-time", "source": "Kernel time", "translation": "内核态时间" },
-        { "id": "user-period", "source": "User time (period)", "translation": "用户态时间（周期）" },
-        { "id": "kernel-period", "source": "Kernel time (period)", "translation": "内核态时间（周期）" },
+        { "id": "user-time", "source": "User time", "translation": "用户时间" },
+        { "id": "kernel-time", "source": "Kernel time", "translation": "内核时间" },
+        { "id": "user-period", "source": "User time (period)", "translation": "用户时间（周期）" },
+        { "id": "kernel-period", "source": "Kernel time (period)", "translation": "内核时间（周期）" },
         { "id": "peak-process", "source": "Peak process usage", "translation": "进程峰值使用量" },
         { "id": "peak-job", "source": "Peak job usage", "translation": "作业峰值使用量" },
         { "id": "event-pair", "source": "Event Pair", "translation": "事件对" },
@@ -5937,14 +5934,13 @@
         { "id": "edit-environment", "source": "Edit Environment Variable", "translation": "编辑环境变量", "expected": 2 },
         { "id": "internal-name", "source": "Internal name:", "translation": "内部名称：" },
         { "id": "author", "source": "Author:", "translation": "作者：" },
-        { "id": "url", "source": "URL:", "translation": "URL：" },
         { "id": "open-link", "source": "<a>Open</a>", "translation": "<a>打开</a>" },
         { "id": "file-name", "source": "File name:", "translation": "文件名：" },
         { "id": "options", "source": "Options...", "translation": "选项..." },
         { "id": "disabled-plugins", "source": "Disabled Plugins", "translation": "已禁用插件" },
         { "id": "rename", "source": "Rename", "translation": "重命名", "expected": 2 },
         { "id": "run-help", "source": "Type the name of a program, folder, document, or Internet resource, and Windows will open it for you.", "translation": "输入程序、文件夹、文档或 Internet 资源的名称，Windows 将为你打开它。" },
-        { "id": "open", "source": "&Open:", "translation": "打开(&O)：" },
+        { "id": "open", "source": "&Open:", "translation": "打开(&O):" },
         { "id": "browse", "source": "&Browse...", "translation": "浏览(&B)..." },
         { "id": "trustedinstaller", "source": "Create this task with TrustedInstaller privileges.", "translation": "使用 TrustedInstaller 权限创建此任务。" },
         { "id": "administrator", "source": "Create this task with Administrative privileges.", "translation": "使用管理员权限创建此任务。" },
@@ -5982,7 +5978,7 @@
         { "id": "capture-hypervisor-pages", "source": "Capture Hypervisor pages", "translation": "捕获虚拟机监控程序页面" },
         { "id": "nonessential-hypervisor-pages", "source": "Include nonessential Hypervisor pages", "translation": "包含非必要的虚拟机监控程序页面" },
         { "id": "heaps", "source": "Heaps", "translation": "堆" },
-        { "id": "sizes-bytes", "source": "Sizes in bytes", "translation": "以字节为单位显示大小" },
+        { "id": "sizes-bytes", "source": "Sizes in bytes", "translation": "按字节显示" },
         { "id": "select-package", "source": "Select a package", "translation": "选择程序包" },
         { "id": "package-identity-help", "source": "Select the identity for access to the package file system and registry.", "translation": "选择用于访问程序包文件系统和注册表的标识。" },
         { "id": "package-command-help", "source": "Enter the command to start as the specified package.", "translation": "输入要以指定程序包启动的命令。" },
@@ -6001,12 +5997,12 @@
       "items": [
         { "id": "list", "source": "List", "translation": "列表" },
         { "id": "recovery", "source": "Recovery", "translation": "恢复", "expected": 2 },
-        { "id": "first-failure", "source": "First failure:", "translation": "第一次失败：" },
+        { "id": "first-failure", "source": "First failure:", "translation": "第一次失败:" },
         { "id": "second-failure", "source": "Second failure:", "translation": "第二次失败：" },
         { "id": "third-failure", "source": "Third failure:", "translation": "第三次失败：" },
-        { "id": "reset-fail-count", "source": "Reset fail count after:", "translation": "在此时间后重置失败计数：" },
+        { "id": "reset-fail-count", "source": "Reset fail count after:", "translation": "重置失败计数时间：" },
         { "id": "days", "source": "days", "translation": "天" },
-        { "id": "restart-service-after", "source": "Restart service after:", "translation": "在此时间后重启服务：" },
+        { "id": "restart-service-after", "source": "Restart service after:", "translation": "重启服务延迟：" },
         { "id": "minutes", "source": "minutes", "translation": "分钟", "expected": 2 },
         { "id": "error-stops", "source": "Enable actions for stops with errors", "translation": "为因错误而停止的情况启用操作" },
         { "id": "restart-options", "source": "Restart computer options...", "translation": "计算机重启选项..." },
@@ -6027,7 +6023,7 @@
         { "id": "preshutdown-timeout", "source": "Preshutdown timeout:", "translation": "预关机超时：" },
         { "id": "milliseconds", "source": "milliseconds", "translation": "毫秒" },
         { "id": "service-sid", "source": "Service SID:", "translation": "服务 SID：" },
-        { "id": "sid-type", "source": "SID type:", "translation": "SID 类型：" },
+        { "id": "sid-type", "source": "SID type:", "translation": "SID 类型:" },
         { "id": "protection", "source": "Protection:", "translation": "保护级别：" },
         { "id": "required-privileges", "source": "Required privileges:", "translation": "所需特权：" },
         { "id": "add", "source": "Add...", "translation": "添加..." },
@@ -6035,7 +6031,7 @@
         { "id": "options", "source": "Options", "translation": "选项" },
         { "id": "services-submenu", "source": "Enable Services submenu for processes", "translation": "为进程启用“服务”子菜单" },
         { "id": "trigger", "source": "Trigger", "translation": "触发器" },
-        { "id": "type", "source": "Type:", "translation": "类型：" },
+        { "id": "type", "source": "Type:", "translation": "类型:" },
         { "id": "subtype", "source": "Subtype:", "translation": "子类型：" },
         { "id": "action", "source": "Action:", "translation": "操作：" },
         { "id": "data-items", "source": "Data items:", "translation": "数据项：" },
@@ -6047,13 +6043,13 @@
         { "id": "triggers", "source": "Triggers", "translation": "触发器列表" },
         { "id": "pnp", "source": "PnP", "translation": "即插即用" },
         { "id": "package", "source": "Package", "translation": "程序包" },
-        { "id": "aumid", "source": "AppUserModelId:", "translation": "应用用户模型 ID：" },
+        { "id": "aumid", "source": "AppUserModelId:", "translation": "应用用户模型 ID:" },
         { "id": "package-name", "source": "Package name:", "translation": "程序包名称：" },
         { "id": "internal-directory", "source": "Internal state directory:", "translation": "内部状态目录：" },
         { "id": "shared-directory", "source": "Shared state directory:", "translation": "共享状态目录：" },
-        { "id": "internal-key", "source": "Internal state key:", "translation": "内部状态注册表项：" },
+        { "id": "internal-key", "source": "Internal state key:", "translation": "内部状态项：" },
         { "id": "none", "source": "None", "translation": "无" },
-        { "id": "shared-key", "source": "Shared state key:", "translation": "共享状态注册表项：" }
+        { "id": "shared-key", "source": "Shared state key:", "translation": "共享状态项：" }
       ]
     },
     {
@@ -6061,8 +6057,6 @@
       "path": "plugins/ExtendedTools/ExtendedTools.rc",
       "context": "\"{text}\"",
       "items": [
-        { "id": "gpu", "source": "GPU:", "translation": "GPU：" },
-        { "id": "npu", "source": "NPU:", "translation": "NPU：" },
         { "id": "dedicated-memory", "source": "Dedicated memory:", "translation": "专用内存：", "expected": 2 },
         { "id": "shared-memory", "source": "Shared memory:", "translation": "共享内存：", "expected": 2 },
         { "id": "power-usage", "source": "Power usage:", "translation": "功耗：", "expected": 2 },
@@ -10753,6 +10747,655 @@
         { "id": "app-instance-sid", "source": "App instance SID", "translation": "应用实例 SID" },
         { "id": "app-suite-sid", "source": "App suite SID", "translation": "应用套件 SID" },
         { "id": "package", "source": "Package", "translation": "程序包" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-hndlprp",
+      "path": "SystemInformer/hndlprp.c",
+      "context": "PH_HANDLE_GENERAL_CATEGORY_ALPC, L\"{text}\"",
+      "items": [
+        { "id": "alpc-port", "source": "ALPC Port", "translation": "ALPC 端口" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-hndlprp-2",
+      "path": "SystemInformer/hndlprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "event-trace-information", "source": "Event trace information", "translation": "事件跟踪信息" },
+        { "id": "section-information", "source": "Section information", "translation": "节信息" },
+        { "id": "mutant-information", "source": "Mutant information", "translation": "互斥体信息" },
+        { "id": "symbolic-link-information", "source": "Symbolic Link information", "translation": "符号链接信息" },
+        { "id": "group", "source": "Group", "translation": "组", "expected": 2 },
+        { "id": "integrity", "source": "Integrity", "translation": "完整性级别", "expected": 2 },
+        { "id": "auditing-information", "source": "Auditing information", "translation": "审核信息" },
+        { "id": "allow", "source": "Allow", "translation": "允许" },
+        { "id": "user", "source": " (User)", "translation": "（用户）", "expected": 3 },
+        { "id": "group-2", "source": " (Group)", "translation": "（组）", "expected": 3 },
+        { "id": "computer", "source": " (Computer)", "translation": "（计算机）", "expected": 3 }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-hndlprp-3",
+      "path": "SystemInformer/hndlprp.c",
+      "context": "0, L\"{text}\"",
+      "items": [
+        { "id": "owner", "source": "Owner", "translation": "所有者", "expected": 2 }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-ntobjprp",
+      "path": "SystemInformer/ntobjprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "shared-winsock-context", "source": "Shared Winsock context", "translation": "共享 Winsock 上下文" },
+        { "id": "addresses", "source": "Addresses", "translation": "地址" },
+        { "id": "afd-info-classes", "source": "AFD info classes", "translation": "AFD 信息类" },
+        { "id": "tdi-devices", "source": "TDI devices", "translation": "TDI 设备" },
+        { "id": "socket-level-options", "source": "Socket-level options", "translation": "套接字级选项" },
+        { "id": "ip-level-options", "source": "IP-level options", "translation": "IP 级选项" },
+        { "id": "tcp-level-options", "source": "TCP-level options", "translation": "TCP 级选项" },
+        { "id": "tcp-information", "source": "TCP information", "translation": "TCP 信息" },
+        { "id": "udp-level-options", "source": "UDP-level options", "translation": "UDP 级选项" },
+        { "id": "hyper-v-level-options", "source": "Hyper-V-level options", "translation": "Hyper-V 级选项" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-options",
+      "path": "SystemInformer/options.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "processes", "source": "Processes", "translation": "进程" },
+        { "id": "threads", "source": "Threads", "translation": "线程" },
+        { "id": "network", "source": "Network", "translation": "网络" },
+        { "id": "environment", "source": "Environment", "translation": "环境" },
+        { "id": "token", "source": "Token", "translation": "令牌" },
+        { "id": "memory", "source": "Memory", "translation": "内存" },
+        { "id": "modules", "source": "Modules", "translation": "模块" },
+        { "id": "handles", "source": "Handles", "translation": "句柄" },
+        { "id": "services", "source": "Services", "translation": "服务" },
+        { "id": "notifications", "source": "Notifications", "translation": "通知" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-sessprp",
+      "path": "SystemInformer/sessprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "user", "source": "User", "translation": "用户" },
+        { "id": "user-name", "source": "User name", "translation": "用户名" },
+        { "id": "session-id", "source": "Session ID", "translation": "会话 ID" },
+        { "id": "state", "source": "State", "translation": "状态" },
+        { "id": "logon-time", "source": "Logon time", "translation": "登录时间" },
+        { "id": "connect-time", "source": "Connect time", "translation": "连接时间" },
+        { "id": "disconnect-time", "source": "Disconnect time", "translation": "断开时间" },
+        { "id": "last-input-time", "source": "Last input time", "translation": "最后输入时间" },
+        { "id": "client-name", "source": "Client name", "translation": "客户端名称" },
+        { "id": "client-address", "source": "Client address", "translation": "客户端地址" },
+        { "id": "client-display", "source": "Client display", "translation": "客户端显示" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-tokprp",
+      "path": "SystemInformer/tokprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "trustlevel", "source": "TrustLevel", "translation": "信任级别" },
+        { "id": "trustlevel-sid", "source": "TrustLevel Sid", "translation": "信任级别 SID" },
+        { "id": "profile", "source": "Profile", "translation": "配置文件", "expected": 2 },
+        { "id": "folder-path", "source": "Folder path", "translation": "文件夹路径", "expected": 2 },
+        { "id": "registry-path", "source": "Registry path", "translation": "注册表路径", "expected": 2 },
+        { "id": "system-id", "source": "System ID", "translation": "系统 ID" },
+        { "id": "hwid-publisher", "source": "HWID (Publisher)", "translation": "HWID（发布者）" },
+        { "id": "hwid-user", "source": "HWID (User)", "translation": "HWID（用户）" },
+        { "id": "parent", "source": "Parent", "translation": "父级", "expected": 2 },
+        { "id": "number", "source": "Number", "translation": "编号" },
+        { "id": "path", "source": "Path", "translation": "路径" },
+        { "id": "child", "source": "Child", "translation": "子级" },
+        { "id": "true", "source": "True", "translation": "真", "expected": 12 },
+        { "id": "false", "source": "False", "translation": "假", "expected": 12 }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_MEMORY, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-memory", "source": ".NET CLR Memory", "translation": ".NET CLR 内存" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-2",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_EXCEPTIONS, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-exceptions", "source": ".NET CLR Exceptions", "translation": ".NET CLR 异常" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-3",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_INTEROP, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-interop", "source": ".NET CLR Interop", "translation": ".NET CLR 互操作" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-4",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_JIT, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-jit", "source": ".NET CLR Jit", "translation": ".NET CLR JIT" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-5",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_LOADING, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-loading", "source": ".NET CLR Loading", "translation": ".NET CLR 加载" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-6",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_LOCKSANDTHREADS, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-locksandthreads", "source": ".NET CLR LocksAndThreads", "translation": ".NET CLR 锁和线程" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-7",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_REMOTING, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-remoting", "source": ".NET CLR Remoting", "translation": ".NET CLR 远程处理" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-8",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "DOTNET_CATEGORY_SECURITY, L\"{text}\"",
+      "items": [
+        { "id": "net-clr-security", "source": ".NET CLR Security", "translation": ".NET CLR 安全性" }
+      ]
+    },
+    {
+      "id": "legacy-gap-dotnettools-perfpage-9",
+      "path": "plugins/DotNetTools/perfpage.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "count-gen-0-collections", "source": "# Gen 0 Collections", "translation": "第 0 代回收次数" },
+        { "id": "count-gen-1-collections", "source": "# Gen 1 Collections", "translation": "第 1 代回收次数" },
+        { "id": "count-gen-2-collections", "source": "# Gen 2 Collections", "translation": "第 2 代回收次数" },
+        { "id": "promoted-memory-from-gen-0", "source": "Promoted Memory from Gen 0", "translation": "从第 0 代提升的内存" },
+        { "id": "promoted-memory-from-gen-1", "source": "Promoted Memory from Gen 1", "translation": "从第 1 代提升的内存" },
+        { "id": "promoted-finalization-memory-from-gen-0", "source": "Promoted Finalization-Memory from Gen 0", "translation": "从第 0 代提升的终结内存" },
+        { "id": "process-id", "source": "Process ID", "translation": "进程 ID" },
+        { "id": "gen-0-heap-size", "source": "Gen 0 Heap Size", "translation": "第 0 代堆大小" },
+        { "id": "gen-1-heap-size", "source": "Gen 1 Heap Size", "translation": "第 1 代堆大小" },
+        { "id": "gen-2-heap-size", "source": "Gen 2 Heap Size", "translation": "第 2 代堆大小" },
+        { "id": "large-object-heap-size", "source": "Large Object Heap Size", "translation": "大型对象堆大小" },
+        { "id": "finalization-survivors", "source": "Finalization Survivors", "translation": "终结存活对象数" },
+        { "id": "count-gc-handles", "source": "# GC Handles", "translation": "GC 句柄数" },
+        { "id": "count-induced-gc", "source": "# Induced GC", "translation": "诱发的 GC 次数" },
+        { "id": "percent-time-in-gc", "source": "% Time in GC", "translation": "GC 时间百分比" },
+        { "id": "count-bytes-in-all-heaps", "source": "# Bytes in all Heaps", "translation": "所有堆中的字节数" },
+        { "id": "count-total-committed-bytes", "source": "# Total Committed Bytes", "translation": "提交的总字节数" },
+        { "id": "count-total-reserved-bytes", "source": "# Total Reserved Bytes", "translation": "保留的总字节数" },
+        { "id": "count-of-pinned-objects", "source": "# of Pinned Objects", "translation": "固定对象数" },
+        { "id": "count-of-sink-blocks-in-use", "source": "# of Sink Blocks in use", "translation": "正在使用的同步块数" },
+        { "id": "total-bytes-allocated-since-start", "source": "Total Bytes Allocated (since start)", "translation": "分配的总字节数（自启动以来）" },
+        { "id": "total-bytes-allocated-for-large-objects-since-st", "source": "Total Bytes Allocated for Large Objects (since start)", "translation": "为大型对象分配的总字节数（自启动以来）" },
+        { "id": "gen-0-promoted-bytes-sec", "source": "Gen 0 Promoted Bytes / sec", "translation": "第 0 代提升的字节数/秒" },
+        { "id": "gen-1-promoted-bytes-sec", "source": "Gen 1 Promoted Bytes / sec", "translation": "第 1 代提升的字节数/秒" },
+        { "id": "promoted-finalization-memory-sec", "source": "Promoted Finalization-Memory / sec", "translation": "提升的终结内存/秒" },
+        { "id": "allocated-bytes-sec", "source": "Allocated Bytes / sec", "translation": "分配的字节数/秒" },
+        { "id": "count-of-exceptions-thrown", "source": "# of Exceptions Thrown", "translation": "引发的异常数" },
+        { "id": "count-of-filters-executed", "source": "# of Filters Executed", "translation": "执行的筛选器数" },
+        { "id": "count-of-finallys-executed", "source": "# of Finallys Executed", "translation": "执行的 finally 块数" },
+        { "id": "count-of-exceps-thrown-sec", "source": "# of Exceps Thrown / sec", "translation": "引发的异常数/秒" },
+        { "id": "count-of-filters-executed-sec", "source": "# of Filters Executed / sec", "translation": "执行的筛选器数/秒" },
+        { "id": "count-of-finallys-executed-sec", "source": "# of Finallys Executed / sec", "translation": "执行的 finally 块数/秒" },
+        { "id": "throw-to-catch-depth-sec", "source": "Throw To Catch Depth / sec", "translation": "从引发到捕获的深度/秒" },
+        { "id": "count-of-ccws", "source": "# of CCWs", "translation": "CCW 数" },
+        { "id": "count-of-stubs", "source": "# of Stubs", "translation": "存根数" },
+        { "id": "count-of-marshalling", "source": "# of Marshalling", "translation": "封送次数" },
+        { "id": "count-of-tlb-imports-sec", "source": "# of TLB imports / sec", "translation": "TLB 导入数/秒" },
+        { "id": "count-of-tlb-exports-sec", "source": "# of TLB exports / sec", "translation": "TLB 导出数/秒" },
+        { "id": "count-of-methods-jitted", "source": "# of Methods Jitted", "translation": "JIT 编译的方法数" },
+        { "id": "count-of-il-bytes-jitted", "source": "# of IL Bytes Jitted", "translation": "JIT 编译的 IL 字节数" },
+        { "id": "total-count-of-il-bytes-jitted", "source": "Total # of IL Bytes Jitted", "translation": "JIT 编译的 IL 总字节数" },
+        { "id": "jit-failures", "source": "Jit Failures", "translation": "JIT 失败次数" },
+        { "id": "percent-time-in-jit", "source": "% Time in Jit", "translation": "JIT 时间百分比" },
+        { "id": "il-bytes-jitted-sec", "source": "IL Bytes Jitted / sec", "translation": "JIT 编译的 IL 字节数/秒" },
+        { "id": "current-classes-loaded", "source": "Current Classes Loaded", "translation": "当前加载的类数" },
+        { "id": "total-classes-loaded", "source": "Total Classes Loaded", "translation": "加载的类总数" },
+        { "id": "current-appdomains", "source": "Current Appdomains", "translation": "当前应用程序域数" },
+        { "id": "total-appdomains", "source": "Total Appdomains", "translation": "应用程序域总数" },
+        { "id": "current-assemblies", "source": "Current Assemblies", "translation": "当前程序集数" },
+        { "id": "total-assemblies", "source": "Total Assemblies", "translation": "程序集总数" },
+        { "id": "assembly-search-length", "source": "Assembly Search Length", "translation": "程序集搜索长度" },
+        { "id": "total-count-of-load-failures", "source": "Total # of Load Failures", "translation": "加载失败总数" },
+        { "id": "bytes-in-loader-heap", "source": "Bytes in Loader Heap", "translation": "加载程序堆中的字节数" },
+        { "id": "total-appdomains-unloaded", "source": "Total Appdomains Unloaded", "translation": "卸载的应用程序域总数" },
+        { "id": "rate-of-classes-loaded", "source": "Rate of Classes Loaded", "translation": "类加载速率" },
+        { "id": "rate-of-appdomains", "source": "Rate of Appdomains", "translation": "应用程序域加载速率" },
+        { "id": "rate-of-assemblies", "source": "Rate of Assemblies", "translation": "程序集加载速率" },
+        { "id": "rate-of-load-failures", "source": "Rate of Load Failures", "translation": "加载失败速率" },
+        { "id": "rate-of-appdomains-unloaded", "source": "Rate of Appdomains Unloaded", "translation": "应用程序域卸载速率" },
+        { "id": "total-count-of-contentions", "source": "Total # of Contentions", "translation": "争用总数" },
+        { "id": "current-queue-length", "source": "Current Queue Length", "translation": "当前队列长度" },
+        { "id": "queue-length-peak", "source": "Queue Length Peak", "translation": "队列长度峰值" },
+        { "id": "count-of-current-logical-threads", "source": "# of Current Logical Threads", "translation": "当前逻辑线程数" },
+        { "id": "count-of-current-physical-threads", "source": "# of Current Physical Threads", "translation": "当前物理线程数" },
+        { "id": "count-of-current-recognized-threads", "source": "# of Current Recognized Threads", "translation": "当前已识别的线程数" },
+        { "id": "count-of-total-recognized-threads", "source": "# of Total Recognized Threads", "translation": "已识别的线程总数" },
+        { "id": "contention-rate-sec", "source": "Contention Rate / sec", "translation": "争用速率/秒" },
+        { "id": "queue-length-sec", "source": "Queue Length / sec", "translation": "队列长度/秒" },
+        { "id": "rate-of-recognized-threads-sec", "source": "Rate of Recognized Threads / sec", "translation": "已识别线程的速率/秒" },
+        { "id": "total-remote-calls", "source": "Total Remote Calls", "translation": "远程调用总数" },
+        { "id": "channels", "source": "Channels", "translation": "通道数" },
+        { "id": "context-proxies", "source": "Context Proxies", "translation": "上下文代理数" },
+        { "id": "context-bound-classes-loaded", "source": "Context-Bound Classes Loaded", "translation": "加载的上下文绑定类数" },
+        { "id": "contexts", "source": "Contexts", "translation": "上下文数" },
+        { "id": "count-of-context-bound-objects-allocated", "source": "# of context bound objects allocated", "translation": "分配的上下文绑定对象数" },
+        { "id": "remote-calls-sec", "source": "Remote Calls / sec", "translation": "远程调用数/秒" },
+        { "id": "context-bound-objects-alloc-sec", "source": "Context-Bound Objects Alloc / sec", "translation": "分配的上下文绑定对象数/秒" },
+        { "id": "total-runtime-checks", "source": "Total Runtime Checks", "translation": "运行时检查总数" },
+        { "id": "count-link-time-checks", "source": "# Link Time Checks", "translation": "链接时检查数" },
+        { "id": "percent-time-in-rt-checks", "source": "% Time in RT checks", "translation": "运行时检查时间百分比" },
+        { "id": "stack-walk-depth", "source": "Stack Walk Depth", "translation": "堆栈遍历深度" }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendedtools-objprp",
+      "path": "plugins/ExtendedTools/objprp.c",
+      "context": "PH_PLUGIN_HANDLE_GENERAL_INDEX_TYPE, L\"{text}\"",
+      "items": [
+        { "id": "type", "source": "Type", "translation": "类型" }
+      ]
+    },
+    {
+      "id": "legacy-gap-hardwaredevices-diskoptions",
+      "path": "plugins/HardwareDevices/diskoptions.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "connected", "source": "Connected", "translation": "已连接" },
+        { "id": "disconnected", "source": "Disconnected", "translation": "已断开" }
+      ]
+    },
+    {
+      "id": "legacy-gap-hardwaredevices-gpuoptions",
+      "path": "plugins/HardwareDevices/gpuoptions.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "connected", "source": "Connected", "translation": "已连接" },
+        { "id": "disconnected", "source": "Disconnected", "translation": "已断开" }
+      ]
+    },
+    {
+      "id": "legacy-gap-hardwaredevices-netdetails",
+      "path": "plugins/HardwareDevices/netdetails.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "adapter", "source": "Adapter", "translation": "适配器" },
+        { "id": "unicast", "source": "Unicast", "translation": "单播" },
+        { "id": "broadcast", "source": "Broadcast", "translation": "广播" },
+        { "id": "multicast", "source": "Multicast", "translation": "多播" },
+        { "id": "errors", "source": "Errors", "translation": "错误" },
+        { "id": "state", "source": "State", "translation": "状态" },
+        { "id": "ipv4-address", "source": "IPv4 address", "translation": "IPv4 地址" },
+        { "id": "ipv4-subnet-mask", "source": "IPv4 subnet mask", "translation": "IPv4 子网掩码" },
+        { "id": "ipv4-default-gateway", "source": "IPv4 default gateway", "translation": "IPv4 默认网关" },
+        { "id": "ipv4-dns-address", "source": "IPv4 DNS address", "translation": "IPv4 DNS 地址" },
+        { "id": "ipv6-address", "source": "IPv6 address", "translation": "IPv6 地址" },
+        { "id": "ipv6-address-temporary", "source": "IPv6 address (temporary)", "translation": "IPv6 地址（临时）" },
+        { "id": "ipv6-default-gateway", "source": "IPv6 default gateway", "translation": "IPv6 默认网关" },
+        { "id": "ipv6-dns-address", "source": "IPv6 DNS address", "translation": "IPv6 DNS 地址" },
+        { "id": "domain", "source": "Domain", "translation": "域" },
+        { "id": "link-speed", "source": "Link speed", "translation": "连接速度" },
+        { "id": "sent", "source": "Sent", "translation": "已发送", "expected": 4 },
+        { "id": "received", "source": "Received", "translation": "已接收", "expected": 4 },
+        { "id": "total", "source": "Total", "translation": "总计", "expected": 4 },
+        { "id": "sending", "source": "Sending", "translation": "发送速率", "expected": 2 },
+        { "id": "receiving", "source": "Receiving", "translation": "接收速率", "expected": 2 },
+        { "id": "utilization", "source": "Utilization", "translation": "利用率", "expected": 2 },
+        { "id": "sent-packets", "source": "Sent packets", "translation": "已发送数据包", "expected": 3 },
+        { "id": "received-packets", "source": "Received packets", "translation": "已接收数据包", "expected": 3 },
+        { "id": "total-packets", "source": "Total packets", "translation": "数据包总数", "expected": 3 },
+        { "id": "send-errors", "source": "Send errors", "translation": "发送错误" },
+        { "id": "receive-errors", "source": "Receive errors", "translation": "接收错误" },
+        { "id": "total-errors", "source": "Total errors", "translation": "错误总数" },
+        { "id": "send-discards", "source": "Send discards", "translation": "发送丢弃" },
+        { "id": "receive-discards", "source": "Receive discards", "translation": "接收丢弃" },
+        { "id": "total-discards", "source": "Total discards", "translation": "丢弃总数" },
+        { "id": "connected", "source": "Connected", "translation": "已连接" },
+        { "id": "disconnected", "source": "Disconnected", "translation": "已断开" }
+      ]
+    },
+    {
+      "id": "legacy-gap-hardwaredevices-netoptions",
+      "path": "plugins/HardwareDevices/netoptions.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "connected", "source": "Connected", "translation": "已连接" },
+        { "id": "disconnected", "source": "Disconnected", "translation": "已断开" }
+      ]
+    },
+    {
+      "id": "legacy-gap-hardwaredevices-poweroptions",
+      "path": "plugins/HardwareDevices/poweroptions.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "connected", "source": "Connected", "translation": "已连接" },
+        { "id": "disconnected", "source": "Disconnected", "translation": "已断开" }
+      ]
+    },
+    {
+      "id": "legacy-gap-windowexplorer-wndprp",
+      "path": "plugins/WindowExplorer/wndprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "thread", "source": "Thread", "translation": "线程" },
+        { "id": "instance-handle", "source": "Instance handle", "translation": "实例句柄", "expected": 2 },
+        { "id": "menu-handle", "source": "Menu handle", "translation": "菜单句柄" },
+        { "id": "user-data", "source": "User data", "translation": "用户数据" },
+        { "id": "window-text", "source": "Window text", "translation": "窗口文本" },
+        { "id": "window-handle", "source": "Window handle", "translation": "窗口句柄" },
+        { "id": "window-unique-id", "source": "Window unique id", "translation": "窗口唯一 ID" },
+        { "id": "rectangle", "source": "Rectangle", "translation": "矩形" },
+        { "id": "normal-rectangle", "source": "Normal rectangle", "translation": "正常矩形" },
+        { "id": "client-rectangle", "source": "Client rectangle", "translation": "客户区矩形" },
+        { "id": "top-level", "source": "Top level", "translation": "顶层窗口" },
+        { "id": "cloaked", "source": "Cloaked", "translation": "已隐藏 (Cloaked)" },
+        { "id": "dpi-context", "source": "DPI Context", "translation": "DPI 上下文" },
+        { "id": "monitor", "source": "Monitor", "translation": "监视器" },
+        { "id": "band", "source": "Band", "translation": "窗口层级 (Band)" },
+        { "id": "ime-window", "source": "IME Window", "translation": "IME 窗口" },
+        { "id": "exclusive-ownership", "source": "Exclusive ownership", "translation": "独占所有权" },
+        { "id": "window-message-only", "source": "Window message-only", "translation": "仅消息窗口" },
+        { "id": "window-extra-bytes", "source": "Window extra bytes", "translation": "窗口额外字节", "expected": 2 },
+        { "id": "window-procedure", "source": "Window procedure", "translation": "窗口过程", "expected": 2 },
+        { "id": "dialog-procedure", "source": "Dialog procedure", "translation": "对话框过程" },
+        { "id": "dialog-control-id", "source": "Dialog control ID", "translation": "对话框控件 ID" },
+        { "id": "font", "source": "Font", "translation": "字体" },
+        { "id": "styles", "source": "Styles", "translation": "样式", "expected": 2 },
+        { "id": "extended-styles", "source": "Extended styles", "translation": "扩展样式" },
+        { "id": "automation-server", "source": "Automation server", "translation": "自动化服务器" },
+        { "id": "base-name", "source": "Base name", "translation": "基类名称" },
+        { "id": "atom", "source": "Atom", "translation": "原子" },
+        { "id": "large-icon-handle", "source": "Large icon handle", "translation": "大图标句柄" },
+        { "id": "small-icon-handle", "source": "Small icon handle", "translation": "小图标句柄" },
+        { "id": "cursor-handle", "source": "Cursor handle", "translation": "光标句柄" },
+        { "id": "background-brush", "source": "Background brush", "translation": "背景画刷" },
+        { "id": "menu-name", "source": "Menu name", "translation": "菜单名称" },
+        { "id": "drop-shadow", "source": "Drop shadow", "translation": "投影" },
+        { "id": "save-bits", "source": "Save bits", "translation": "保存位图 (Save bits)" },
+        { "id": "identification", "source": "Identification", "translation": "标识信息" },
+        { "id": "state", "source": "State", "translation": "状态" },
+        { "id": "accessibility", "source": "Accessibility", "translation": "辅助功能" },
+        { "id": "patterns", "source": "Patterns", "translation": "控件模式" },
+        { "id": "yes", "source": "Yes", "translation": "是", "expected": 7 },
+        { "id": "no", "source": "No", "translation": "否", "expected": 7 },
+        { "id": "true", "source": "true", "translation": "真" },
+        { "id": "false", "source": "false", "translation": "假" },
+        { "id": "percent-s-source-percent-u-luid-percent-08x-perc", "source": "%s (Source: %u, LUID: %08x-%08x)", "translation": "%s（源：%u，LUID：%08x-%08x）" },
+        { "id": "0x-percent-ix-resolving", "source": "0x%Ix (resolving...)", "translation": "0x%Ix（正在解析...）", "expected": 3 },
+        { "id": "percent-lu-bytes-percent-s-percent-s", "source": "%lu bytes (%s) (%s)", "translation": "%lu 字节 (%s) (%s)" },
+        { "id": "percent-lu-bytes-percent-s", "source": "%lu bytes (%s)", "translation": "%lu 字节 (%s)" },
+        { "id": "unaware", "source": "Unaware", "translation": "不感知" },
+        { "id": "system-aware", "source": "System aware", "translation": "系统级感知" },
+        { "id": "per-monitor-aware", "source": "Per-monitor aware", "translation": "按监视器感知" },
+        { "id": "per-monitor-v2", "source": "Per-monitor V2", "translation": "按监视器感知 V2" },
+        { "id": "unaware-gdi-scaled", "source": "Unaware (GDI scaled)", "translation": "不感知（GDI 缩放）" },
+        { "id": "unknown-0x-percent-ix", "source": "Unknown (0x%Ix)", "translation": "未知 (0x%Ix)" },
+        { "id": "0x-percent-s-failed", "source": "0x%s (Failed)", "translation": "0x%s（失败）" },
+        { "id": "failed-to-query", "source": "Failed to query", "translation": "查询失败" },
+        { "id": "error-no-automation-element", "source": "Error: No automation element", "translation": "错误：没有自动化元素" },
+        { "id": "error-uia-com-creation-failed", "source": "Error: UIA COM creation failed", "translation": "错误：创建 UIA COM 失败" }
+      ]
+    },
+    {
+      "id": "legacy-gap-windowexplorer-wndprp-2",
+      "path": "plugins/WindowExplorer/wndprp.c",
+      "context": "PWSTR ownerTypeString = L\"{text}\"",
+      "items": [
+        { "id": "unknown", "source": "Unknown", "translation": "未知" }
+      ]
+    },
+    {
+      "id": "legacy-gap-windowexplorer-wndprp-3",
+      "path": "plugins/WindowExplorer/wndprp.c",
+      "context": "1, L\"{text}\"",
+      "items": [
+        { "id": "unknown", "source": "Unknown", "translation": "未知", "expected": 4 }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendedtools-gpuprprp",
+      "path": "plugins/ExtendedTools/gpuprprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "dedicated-memory", "source": "Dedicated memory", "translation": "专用显存" },
+        { "id": "shared-memory", "source": "Shared memory", "translation": "共享显存" },
+        { "id": "commit-memory", "source": "Commit memory", "translation": "提交内存" }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendedtools-npuprprp",
+      "path": "plugins/ExtendedTools/npuprprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "dedicated-memory", "source": "Dedicated memory", "translation": "专用内存" },
+        { "id": "shared-memory", "source": "Shared memory", "translation": "共享内存" },
+        { "id": "commit-memory", "source": "Commit memory", "translation": "提交内存" }
+      ]
+    },
+    {
+      "id": "legacy-gap-controls-propwnd",
+      "path": "phlib/controls/propwnd.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "close", "source": "Close", "translation": "关闭" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-memmod",
+      "path": "SystemInformer/memmod.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "resolving-symbols", "source": "Resolving symbols...", "translation": "正在解析符号..." }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-miniinfo",
+      "path": "SystemInformer/miniinfo.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "private-bytes", "source": "Private bytes", "translation": "专用提交" },
+        { "id": "working-set", "source": "Working set", "translation": "内存工作集" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-prpgenv",
+      "path": "SystemInformer/prpgenv.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unknown-error", "source": "Unknown error.", "translation": "未知错误。" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-prpgmem",
+      "path": "SystemInformer/prpgmem.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unknown-error", "source": "Unknown error.", "translation": "未知错误。" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-prpgmod",
+      "path": "SystemInformer/prpgmod.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unknown-error", "source": "Unknown error.", "translation": "未知错误。" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-prpghndl",
+      "path": "SystemInformer/prpghndl.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unknown-error", "source": "Unknown error.", "translation": "未知错误。" },
+        { "id": "unable-to-query-handle-information-n-percent-s", "source": "Unable to query handle information:\\n%s", "translation": "无法查询句柄信息：\\n%s" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-thrdstk",
+      "path": "SystemInformer/thrdstk.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "yes", "source": "Yes", "translation": "是", "expected": 2 },
+        { "id": "no", "source": "No", "translation": "否", "expected": 2 }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-thrdstks",
+      "path": "SystemInformer/thrdstks.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "no-unwind-info", "source": " (No unwind info)", "translation": "（无展开信息）" },
+        { "id": "inline-function", "source": " (Inline Function)", "translation": "（内联函数）" }
+      ]
+    },
+    {
+      "id": "legacy-gap-agenttools-options",
+      "path": "plugins/AgentTools/options.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "awaiting-approval", "source": " (awaiting approval)", "translation": "（等待批准）" },
+        { "id": "denied", "source": " (denied)", "translation": "（已拒绝）" },
+        { "id": "run-in-a-terminal", "source": "Run in a terminal.", "translation": "在终端中运行。", "expected": 6 },
+        { "id": "run-in-a-terminal-then-confirm-the-install-in-vs", "source": "Run in a terminal, then confirm the install in VS Code.", "translation": "在终端中运行，然后在 VS Code 中确认安装。" },
+        { "id": "run-in-a-terminal-then-confirm-the-install-in-cu", "source": "Run in a terminal, then confirm the install in Cursor.", "translation": "在终端中运行，然后在 Cursor 中确认安装。" },
+        { "id": "merge-into-percent-userprofile-percent-codeium-w", "source": "Merge into %USERPROFILE%\\\\.codeium\\\\windsurf\\\\mcp_config.json.", "translation": "合并到 %USERPROFILE%\\\\.codeium\\\\windsurf\\\\mcp_config.json。" },
+        { "id": "merge-into-claude-desktop-config-json-settings-d", "source": "Merge into claude_desktop_config.json (Settings > Developer > Edit Config), then restart.", "translation": "合并到 claude_desktop_config.json（Settings > Developer > Edit Config），然后重启。" },
+        { "id": "merge-into-percent-userprofile-percent-config-op", "source": "Merge into %USERPROFILE%\\\\.config\\\\opencode\\\\opencode.json.", "translation": "合并到 %USERPROFILE%\\\\.config\\\\opencode\\\\opencode.json。" },
+        { "id": "merge-into-percent-userprofile-percent-omp-agent", "source": "Merge into %USERPROFILE%\\\\.omp\\\\agent\\\\mcp.json. omp also reads Claude Code and Codex configs.", "translation": "合并到 %USERPROFILE%\\\\.omp\\\\agent\\\\mcp.json。omp 也会读取 Claude Code 和 Codex 的配置。" },
+        { "id": "run-in-a-terminal-under-wsl-use-the-mnt-c-form-o", "source": "Run in a terminal. Under WSL, use the /mnt/c/... form of the path.", "translation": "在终端中运行。在 WSL 下请使用 /mnt/c/... 形式的路径。" },
+        { "id": "stop-the-openclaw-gateway-then-run-in-a-terminal", "source": "Stop the OpenClaw gateway, then run in a terminal.", "translation": "先停止 OpenClaw 网关，再在终端中运行。" }
+      ]
+    },
+    {
+      "id": "legacy-gap-agenttools-consent",
+      "path": "plugins/AgentTools/consent.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "no-answer-in-percent-u-seconds-keeps-asking-each", "source": "No answer in %u seconds keeps asking each time.", "translation": "%u 秒内未答复则继续每次询问。" }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendednotifications-main",
+      "path": "plugins/ExtendedNotifications/main.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "include", "source": "[Include] ", "translation": "[包含] " },
+        { "id": "exclude", "source": "[Exclude] ", "translation": "[排除] " }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendedservices-trigger",
+      "path": "plugins/ExtendedServices/trigger.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "device-interface-arrival", "source": "Device interface arrival: ", "translation": "设备接口到达：" },
+        { "id": "custom-system-state-change", "source": "Custom system state change: ", "translation": "自定义系统状态更改：" },
+        { "id": "custom", "source": "Custom: ", "translation": "自定义：" }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendedtools-pooldialogbig",
+      "path": "plugins/ExtendedTools/pooldialogbig.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "yes", "source": "Yes", "translation": "是" },
+        { "id": "no", "source": "No", "translation": "否" }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendedtools-pwrgrid",
+      "path": "plugins/ExtendedTools/pwrgrid.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "active", "source": "Active", "translation": "活动" }
+      ]
+    },
+    {
+      "id": "legacy-gap-extendedtools-tpm",
+      "path": "plugins/ExtendedTools/tpm.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "read-write", "source": "Read/Write", "translation": "读取/写入", "expected": 3 },
+        { "id": "read", "source": "Read", "translation": "读取", "expected": 3 },
+        { "id": "write", "source": "Write", "translation": "写入", "expected": 3 },
+        { "id": "none", "source": "None", "translation": "无", "expected": 3 }
+      ]
+    },
+    {
+      "id": "legacy-gap-hardwaredevices-diskdetails",
+      "path": "plugins/HardwareDevices/diskdetails.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "percent-2f-seconds", "source": "%.2f seconds", "translation": "%.2f 秒", "expected": 2 }
+      ]
+    },
+    {
+      "id": "legacy-gap-hardwaredevices-prpsh",
+      "path": "plugins/HardwareDevices/prpsh.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "options", "source": "Options", "translation": "选项" }
+      ]
+    },
+    {
+      "id": "legacy-gap-networktools-main",
+      "path": "plugins/NetworkTools/main.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "extended-tcp-statistics-are-disabled", "source": "Extended TCP statistics are disabled", "translation": "扩展 TCP 统计信息已禁用", "expected": 5 }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-graphstyledlg",
+      "path": "SystemInformer/graphstyledlg.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "now-in", "source": "Now in ", "translation": "当前为" },
+        { "id": "mode-so-graphs-use", "source": " mode, so graphs use ", "translation": "，图表使用" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-graphstyledlg-2",
+      "path": "SystemInformer/graphstyledlg.c",
+      "context": "darkMode ? L\"{text}\"",
+      "items": [
+        { "id": "dark", "source": "dark", "translation": "深色模式" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-graphstyledlg-3",
+      "path": "SystemInformer/graphstyledlg.c",
+      "context": ": L\"{text}\",",
+      "items": [
+        { "id": "light", "source": "light", "translation": "浅色模式" }
+      ]
+    },
+    {
+      "id": "legacy-gap-systeminformer-graphstyledlg-4",
+      "path": "SystemInformer/graphstyledlg.c",
+      "context": "        L\"{text}\"",
+      "items": [
+        { "id": "text", "source": ".", "translation": "。" }
       ]
     }
   ]

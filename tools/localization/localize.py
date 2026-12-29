@@ -72,6 +72,14 @@ INTENTIONALLY_UNTRANSLATED_UI_TEXT = {
     "&hybrid-analysis.com",
     "&virustotal.com",
     "virusscan.&jotti.org",
+    "AppId",
+    "GPU:",
+    "GUID",
+    "LPAC",
+    "LUID:",
+    "NPU:",
+    "UIAccess:",
+    "URL:",
 }
 FORMAT_ONLY_UNITS = {"B", "KB", "MB", "GB", "TB", "ms", "s"}
 C_STRING_PATTERN = re.compile(r'(?<![A-Za-z0-9_])(?:u8|u|U|L)?"((?:\\.|[^"\\])*)"')
@@ -89,6 +97,10 @@ UI_CALL_PATTERNS = (
         re.compile(
             r"\b(?:PhAddListViewGroup(?:Item)?|PhListView_AddGroup(?:Item)?)\s*\("
         ),
+    ),
+    (
+        "window-create",
+        re.compile(r"\bPhCreateWindow(?:Ex)?\s*\("),
     ),
     (
         "column",

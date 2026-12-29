@@ -454,41 +454,6 @@ jobs:
           throw "Unable to publish validated release $env:RELEASE_TAG."
         }
 
-    - name: Record released upstream state
-      if: success() && env.PUBLISH_RELEASE == 'true'
-      shell: pwsh
-      env:
-        UPSTREAM_RELEASE_TAG: ${{ env.UPSTREAM_RELEASE_TAG }}
-      run: |
-        git restore --source=HEAD --staged --worktree -- .
-        git fetch --no-tags origin automation/upstream-check:refs/remotes/origin/automation/upstream-check
-        git switch --force-create automation/upstream-check origin/automation/upstream-check
-
-        $statePath = '.github/upstream-zh-cn-state.json'
-        if (Test-Path -LiteralPath $statePath) {
-          $state = Get-Content -Raw -LiteralPath $statePath | ConvertFrom-Json
-        }
-        else {
-          $state = [pscustomobject]@{}
-        }
-
-        $upstreamCommit = (git rev-list -n 1 "refs/tags/upstream/$env:UPSTREAM_RELEASE_TAG").Trim()
-        if ($upstreamCommit -notmatch '^[0-9a-fA-F]{40}$') {
-          throw "Unable to resolve released upstream tag $env:UPSTREAM_RELEASE_TAG."
-        }
-
-        $state | Add-Member -NotePropertyName released_upstream_tag -NotePropertyValue $env:UPSTREAM_RELEASE_TAG -Force
-        $state | Add-Member -NotePropertyName released_upstream_sha -NotePropertyValue $upstreamCommit -Force
-        $state | Add-Member -NotePropertyName released_zh_cn_commit -NotePropertyValue $env:GITHUB_SHA -Force
-        New-Item -ItemType Directory -Path (Split-Path -Parent $statePath) -Force | Out-Null
-        $state | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statePath -Encoding utf8
-
-        git config user.name 'github-actions[bot]'
-        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-        git add $statePath
-        git commit --allow-empty -m "ci: record released upstream $env:UPSTREAM_RELEASE_TAG"
-        git push --force-with-lease origin HEAD:automation/upstream-check
-
     - name: Remove incomplete draft release
       if: failure() && env.PUBLISH_RELEASE == 'true' && steps.release.outputs.tag != ''
       shell: pwsh
