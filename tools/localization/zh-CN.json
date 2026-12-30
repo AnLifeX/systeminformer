@@ -3416,7 +3416,7 @@
         { "id": "verified-link", "source": "<a>(Verified) %s</a>", "translation": "<a>（已验证）%s</a>" },
         { "id": "verified", "source": "(Verified) ", "translation": "（已验证）" },
         { "id": "unverified", "source": "(UNVERIFIED) ", "translation": "（未验证）" },
-        { "id": "ago", "source": "%s ago (%s)", "translation": "%s 前（%s）", "expected": 2 }
+        { "id": "ago", "source": "%s ago (%s)", "translation": "%s前（%s）", "expected": 2 }
       ]
     },
     {
@@ -5296,7 +5296,7 @@
         { "id": "go-process", "source": "&Go to process", "translation": "转到进程(&G)" },
         { "id": "copy", "source": "&Copy", "translation": "复制(&C)", "expected": 2 },
         { "id": "none", "source": "None", "translation": "无", "expected": 2 },
-        { "id": "ago", "source": "%s ago (%s)", "translation": "%s 前（%s）" },
+        { "id": "ago", "source": "%s ago (%s)", "translation": "%s前（%s）" },
         { "id": "not-tdi", "source": "N/A (transport is not TDI)", "translation": "不适用（传输不是 TDI）" },
         { "id": "unlimited", "source": "Unlimited", "translation": "无限制", "expected": 4 },
         { "id": "not-connected", "source": "N/A (not connected)", "translation": "不适用（未连接）" }
@@ -8883,6 +8883,405 @@
         { "id": "time-wait", "source": "Time wait", "translation": "等待超时" },
         { "id": "delete-tcb", "source": "Delete TCB", "translation": "删除 TCB" },
         { "id": "bound", "source": "Bound", "translation": "已绑定" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-itemtips",
+      "path": "SystemInformer/itemtips.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "file", "source": "File:\\n", "translation": "文件：\\n", "expected": 2 },
+        { "id": "service-group-name", "source": "Service group name:\\n    ", "translation": "服务组名称：\\n    " },
+        { "id": "run-dll-target-file", "source": "Run DLL target file:\\n", "translation": "运行 DLL 目标文件：\\n" },
+        { "id": "com-target", "source": "COM target:\\n", "translation": "COM 目标：\\n" },
+        { "id": "com-target-file", "source": "COM target file:\\n", "translation": "COM 目标文件：\\n" },
+        { "id": "services", "source": "Services:\\n", "translation": "服务：\\n" },
+        { "id": "tasks", "source": "Tasks:\\n", "translation": "任务：\\n" },
+        { "id": "drivers", "source": "Drivers:\\n", "translation": "驱动程序：\\n" },
+        { "id": "wmi-providers", "source": "WMI Providers:\\n", "translation": "WMI 提供程序：\\n" },
+        { "id": "notes", "source": "Notes:\\n", "translation": "备注：\\n" },
+        { "id": "flags", "source": "Flags:\\n", "translation": "标志：\\n" },
+        { "id": "description", "source": "Description:\\n    ", "translation": "描述：\\n    " },
+        { "id": "signer-s", "source": "    Signer: %s\\n", "translation": "    签名者：%s\\n" },
+        { "id": "signed", "source": "    Signed.\\n", "translation": "    已签名。\\n" },
+        { "id": "signature-invalid", "source": "    Signature invalid.\\n", "translation": "    签名无效。\\n" },
+        { "id": "image-is-probably-packed-lu-ls-over-lu-ls", "source": "    Image is probably packed (%lu %ls over %lu %ls).\\n", "translation": "    映像可能已加壳（%lu %ls，来自 %lu %ls）。\\n" },
+        { "id": "low-image-coherency-2f", "source": "    Low image coherency: %.2f%%\\n", "translation": "    映像一致性低：%.2f%%\\n" },
+        { "id": "console-application", "source": "Console application", "translation": "控制台应用程序" },
+        { "id": "console-host", "source": "Console host", "translation": "控制台主机" },
+        { "id": "package-name-s", "source": "    Package name: %s\\n", "translation": "    程序包名称：%s\\n" },
+        { "id": "process-is-a-system-process-tcb", "source": "    Process is a system process (TCB).\\n", "translation": "    系统进程（TCB）。\\n" },
+        { "id": "process-is-being-debugged", "source": "    Process is being debugged.\\n", "translation": "    进程正在被调试。\\n" },
+        { "id": "process-is-suspended", "source": "    Process is suspended.\\n", "translation": "    进程已挂起。\\n" },
+        { "id": "process-is-in-deep-freeze-suspended", "source": "    Process is in deep freeze (suspended).\\n", "translation": "    进程处于深度冻结状态（已挂起）。\\n" },
+        { "id": "process-is-managed-net", "source": "    Process is managed (.NET).\\n", "translation": "    托管进程（.NET）。\\n" },
+        { "id": "process-is-default-elevated", "source": "    Process is default elevated.\\n", "translation": "    提升类型：默认。\\n" },
+        { "id": "process-is-full-elevated", "source": "    Process is full elevated.\\n", "translation": "    提升类型：完全。\\n" },
+        { "id": "process-is-limited-elevated", "source": "    Process is limited elevated.\\n", "translation": "    提升类型：受限。\\n" },
+        { "id": "process-is-elevated", "source": "    Process is elevated.\\n", "translation": "    进程已提升。\\n" },
+        { "id": "process-is-uiaccess", "source": "    Process is UIAccess.\\n", "translation": "    进程具有 UIAccess 权限。\\n" },
+        { "id": "process-is-a-modern-ui-app", "source": "    Process is a Modern UI app.\\n", "translation": "    现代 UI 应用。\\n" },
+        { "id": "process-is-in-a-job", "source": "    Process is in a job.\\n", "translation": "    进程属于某个作业。\\n" },
+        { "id": "process-is-32-bit-wow64", "source": "    Process is 32-bit (WOW64).\\n", "translation": "    32 位进程（WOW64）。\\n" },
+        { "id": "process-is-a-protected-process-pp-ppl", "source": "    Process is a protected process (PP/PPL).\\n", "translation": "    受保护进程（PP/PPL）。\\n" },
+        { "id": "process-is-anti-tamper-protected", "source": "    Process is anti-tamper protected.\\n", "translation": "    进程受防篡改保护。\\n" },
+        { "id": "process-is-a-secure-isolated-process-ium", "source": "    Process is a secure isolated process (IUM).\\n", "translation": "    安全隔离进程（IUM）。\\n" },
+        { "id": "process-is-a-secure-virtualization-process-hvci", "source": "    Process is a secure virtualization process (HVCI).\\n", "translation": "    安全虚拟化进程（HVCI）。\\n" },
+        { "id": "process-is-a-subsystem-process", "source": "    Process is a subsystem process.\\n", "translation": "    子系统进程。\\n" },
+        { "id": "process-is-a-packaged-process", "source": "    Process is a packaged process.\\n", "translation": "    打包进程。\\n" },
+        { "id": "process-is-a-background-process", "source": "    Process is a background process.\\n", "translation": "    后台进程。\\n" },
+        { "id": "process-is-a-cross-session-process", "source": "    Process is a cross session process.\\n", "translation": "    跨会话进程。\\n" },
+        { "id": "process-is-a-snapshot-process", "source": "    Process is a snapshot process.\\n", "translation": "    快照进程。\\n" },
+        { "id": "process-is-power-throttling-efficiency", "source": "    Process is power throttling (efficiency).\\n", "translation": "    进程已启用电源限制（效率模式）。\\n" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-itemtips-2",
+      "path": "SystemInformer/itemtips.c",
+      "context": "? L\"{text}\"",
+      "items": [
+        { "id": "import", "source": "import", "translation": "个导入函数" },
+        { "id": "module", "source": "module", "translation": "个模块" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-itemtips-3",
+      "path": "SystemInformer/itemtips.c",
+      "context": " : L\"{text}\"",
+      "items": [
+        { "id": "imports", "source": "imports", "translation": "个导入函数" },
+        { "id": "modules", "source": "modules", "translation": "个模块" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-sysscmem",
+      "path": "SystemInformer/sysscmem.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "in-use", "source": "In use", "translation": "使用中" },
+        { "id": "modified", "source": "Modified", "translation": "已修改" },
+        { "id": "modified-no-write", "source": "Modified (no write)", "translation": "已修改不写回" },
+        { "id": "standby", "source": "Standby", "translation": "备用" },
+        { "id": "zeroed", "source": "Zeroed", "translation": "已清零" },
+        { "id": "free", "source": "Free", "translation": "空闲" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-syssccpu",
+      "path": "SystemInformer/syssccpu.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "core", "source": ", Core ", "translation": "，核心 " },
+        { "id": "socket", "source": ", Socket ", "translation": "，插槽 " },
+        { "id": "group", "source": ", Group ", "translation": "，组 ", "expected": 2 },
+        { "id": "node", "source": ", Node ", "translation": "，节点 ", "expected": 3 },
+        { "id": "parked", "source": "Parked\\n", "translation": "已停放\\n", "expected": 2 }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-miniinfo",
+      "path": "SystemInformer/miniinfo.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "s-u-processes", "source": "%s (%u processes)", "translation": "%s（%u 个进程）" },
+        { "id": "not-responding", "source": "(Not responding) ", "translation": "（未响应）" },
+        { "id": "terminated", "source": "(Terminated) ", "translation": "（已终止）" },
+        { "id": "used", "source": "Used: ", "translation": "已用：", "expected": 2 },
+        { "id": "limit", "source": "\\nLimit: ", "translation": "\\n上限：" },
+        { "id": "total", "source": "\\nTotal: ", "translation": "\\n总计：" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-modlist",
+      "path": "SystemInformer/modlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "static", "source": "Static", "translation": "静态" },
+        { "id": "dynamic", "source": "Dynamic", "translation": "动态" },
+        { "id": "image-digital-signature-support-disabled", "source": "Image digital signature support disabled.", "translation": "已禁用映像数字签名支持。", "expected": 2 },
+        { "id": "xf-guard", "source": "XF Guard", "translation": "扩展流保护" },
+        { "id": "image-coherency-support-is-disabled", "source": "Image coherency support is disabled.", "translation": "已禁用映像一致性支持。" },
+        { "id": "scanning", "source": "Scanning....", "translation": "正在扫描..." }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-netlist",
+      "path": "SystemInformer/netlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "resolving", "source": "Resolving...", "translation": "正在解析...", "expected": 2 },
+        { "id": "connected", "source": "Connected", "translation": "已连接" },
+        { "id": "listen", "source": "Listen", "translation": "侦听" },
+        { "id": "enabled", "source": "Enabled", "translation": "已启用", "expected": 2 },
+        { "id": "disabled", "source": "Disabled", "translation": "已禁用", "expected": 2 }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-proctree",
+      "path": "SystemInformer/proctree.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "image-digital-signature-support-disabled", "source": "Image digital signature support disabled.", "translation": "已禁用映像数字签名支持。", "expected": 2 },
+        { "id": "ago", "source": " ago", "translation": "前" },
+        { "id": "not-responding", "source": "Not responding", "translation": "未响应" },
+        { "id": "running", "source": "Running", "translation": "正在运行" },
+        { "id": "dep-permanent", "source": "DEP (permanent), ", "translation": "DEP（永久）, " },
+        { "id": "atl-emulation", "source": "ATL emulation, ", "translation": "ATL 模拟, " },
+        { "id": "execute-enabled", "source": "Execute enabled, ", "translation": "允许执行, " },
+        { "id": "image-enabled", "source": "Image enabled, ", "translation": "允许映像, " },
+        { "id": "chain-disabled", "source": "Chain disabled, ", "translation": "已禁用异常链, " },
+        { "id": "native", "source": "Native", "translation": "原生" },
+        { "id": "console", "source": "Console", "translation": "控制台" },
+        { "id": "unknown", "source": "Unknown", "translation": "未知" },
+        { "id": "unaware", "source": "Unaware", "translation": "不感知" },
+        { "id": "system-aware", "source": "System aware", "translation": "系统级感知" },
+        { "id": "per-monitor-aware", "source": "Per-monitor aware", "translation": "按监视器感知" },
+        { "id": "per-monitor-v2", "source": "Per-monitor V2", "translation": "按监视器感知 V2" },
+        { "id": "unaware-gdi-scaled", "source": "Unaware (GDI scaled)", "translation": "不感知（GDI 缩放）" },
+        { "id": "xf-guard-audit", "source": "XF Guard (audit)", "translation": "扩展流保护（审核）" },
+        { "id": "xf-guard", "source": "XF Guard", "translation": "扩展流保护" },
+        { "id": "image-coherency-support-is-disabled", "source": "Image coherency support is disabled.", "translation": "已禁用映像一致性支持。" },
+        { "id": "scanning", "source": "Scanning....", "translation": "正在扫描..." },
+        { "id": "yes", "source": "Yes", "translation": "是", "expected": 2 }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-srvlist",
+      "path": "SystemInformer/srvlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "delayed-trigger", "source": " (delayed, trigger)", "translation": "（延迟，触发器）" },
+        { "id": "delayed", "source": " (delayed)", "translation": "（延迟）" },
+        { "id": "trigger", "source": " (trigger)", "translation": "（触发器）" },
+        { "id": "service-digital-signature-support-disabled", "source": "Service digital signature support disabled.", "translation": "已禁用服务数字签名支持。", "expected": 2 }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-thrdstk",
+      "path": "SystemInformer/thrdstk.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "source", "source": "Source: ", "translation": "源代码：" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-informerwnd",
+      "path": "SystemInformer/informerwnd.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "granted", "source": "Granted: ", "translation": "已授予：" },
+        { "id": "disposition-created", "source": "Disposition: Created", "translation": "处理结果：已创建" },
+        { "id": "disposition-opened", "source": "Disposition: Opened", "translation": "处理结果：已打开" },
+        { "id": "openresult", "source": "OpenResult: ", "translation": "打开结果：" }
+      ]
+    },
+    {
+      "id": "tooltip-systeminformer-procprv",
+      "path": "SystemInformer/procprv.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unknown-time", "source": "Unknown time", "translation": "未知时间" }
+      ]
+    },
+    {
+      "id": "tooltip-extendedtools-disktab",
+      "path": "plugins/ExtendedTools/disktab.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "very-low", "source": "Very Low", "translation": "非常低" },
+        { "id": "low", "source": "Low", "translation": "低" },
+        { "id": "normal", "source": "Normal", "translation": "正常" },
+        { "id": "high", "source": "High", "translation": "高" },
+        { "id": "critical", "source": "Critical", "translation": "严重" },
+        { "id": "unknown", "source": "Unknown", "translation": "未知" }
+      ]
+    },
+    {
+      "id": "tooltip-extendedtools-gpunodes",
+      "path": "plugins/ExtendedTools/gpunodes.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "node", "source": "% (Node ", "translation": "% (节点 " },
+        { "id": "node-2", "source": "%\\nNode ", "translation": "%\\n节点 ", "expected": 2 },
+        { "id": "on", "source": ") on ", "translation": ")，位于 " },
+        { "id": "on-2", "source": " on ", "translation": "，位于 " },
+        { "id": "adapter", "source": "Adapter ", "translation": "适配器 " },
+        { "id": "unknown-adapter", "source": "Unknown Adapter", "translation": "未知适配器" }
+      ]
+    },
+    {
+      "id": "tooltip-extendedtools-npunodes",
+      "path": "plugins/ExtendedTools/npunodes.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "node", "source": "% (Node ", "translation": "% (节点 " },
+        { "id": "node-2", "source": "%\\nNode ", "translation": "%\\n节点 ", "expected": 2 },
+        { "id": "on", "source": ") on ", "translation": ")，位于 " },
+        { "id": "on-2", "source": " on ", "translation": "，位于 " },
+        { "id": "adapter", "source": "Adapter ", "translation": "适配器 " },
+        { "id": "unknown-adapter", "source": "Unknown Adapter", "translation": "未知适配器" }
+      ]
+    },
+    {
+      "id": "tooltip-hardwaredevices-gpunodes",
+      "path": "plugins/HardwareDevices/gpunodes.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "node", "source": "% (Node ", "translation": "% (节点 " },
+        { "id": "node-2", "source": "%\\nNode ", "translation": "%\\n节点 ", "expected": 3 },
+        { "id": "on", "source": ") on ", "translation": ")，位于 " },
+        { "id": "on-2", "source": " on ", "translation": "，位于 " }
+      ]
+    },
+    {
+      "id": "tooltip-hardwaredevices-gpugraph",
+      "path": "plugins/HardwareDevices/gpugraph.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "shared", "source": "Shared: ", "translation": "共享：" },
+        { "id": "commit", "source": "\\nCommit: ", "translation": "\\n提交：" },
+        { "id": "total", "source": "\\nTotal: ", "translation": "\\n总计：" }
+      ]
+    },
+    {
+      "id": "tooltip-toolstatus-graph",
+      "path": "plugins/ToolStatus/graph.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "physical-memory", "source": "Physical memory: ", "translation": "物理内存：" },
+        { "id": "commit-charge", "source": "Commit charge: ", "translation": "提交量：" }
+      ]
+    },
+    {
+      "id": "tooltip-phlib-controls-searchbox",
+      "path": "phlib/controls/searchbox.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "fuzzy-match", "source": "Fuzzy Match", "translation": "模糊匹配" },
+        { "id": "exclude-matches", "source": "Exclude Matches", "translation": "排除匹配项" }
+      ]
+    },
+    {
+      "id": "tooltip-phlib-util",
+      "path": "phlib/util.c",
+      "context": "? L\"{text}\"",
+      "items": [
+        { "id": "century", "source": "century", "translation": "个世纪" },
+        { "id": "year", "source": "year", "translation": "年" },
+        { "id": "month", "source": "month", "translation": "个月" },
+        { "id": "fortnight", "source": "fortnight", "translation": "个双周" },
+        { "id": "week", "source": "week", "translation": "周" },
+        { "id": "day", "source": "day", "translation": "天", "expected": 2 },
+        { "id": "hour", "source": "hour", "translation": "小时", "expected": 3 },
+        { "id": "minute", "source": "minute", "translation": "分钟", "expected": 3 },
+        { "id": "second", "source": "second", "translation": "秒", "expected": 2 },
+        { "id": "millisecond", "source": "millisecond", "translation": "毫秒" }
+      ]
+    },
+    {
+      "id": "tooltip-phlib-util-2",
+      "path": "phlib/util.c",
+      "context": " : L\"{text}\"",
+      "items": [
+        { "id": "centuries", "source": "centuries", "translation": "个世纪" },
+        { "id": "years", "source": "years", "translation": "年" },
+        { "id": "months", "source": "months", "translation": "个月" },
+        { "id": "fortnights", "source": "fortnights", "translation": "个双周" },
+        { "id": "weeks", "source": "weeks", "translation": "周" },
+        { "id": "days", "source": "days", "translation": "天", "expected": 2 },
+        { "id": "hours", "source": "hours", "translation": "小时", "expected": 3 },
+        { "id": "minutes", "source": "minutes", "translation": "分钟", "expected": 3 },
+        { "id": "seconds", "source": "seconds", "translation": "秒", "expected": 2 },
+        { "id": "milliseconds", "source": "milliseconds", "translation": "毫秒" }
+      ]
+    },
+    {
+      "id": "tooltip-phlib-util-3",
+      "path": "phlib/util.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "i64u-s-and-u-s", "source": "%I64u %s and %u %s", "translation": "%I64u %s %u %s" },
+        { "id": "u-s-and-u-s", "source": "%u %s and %u %s", "translation": "%u %s %u %s", "expected": 2 },
+        { "id": "a-very-short-time", "source": "a very short time", "translation": "极短时间" }
+      ]
+    },
+    {
+      "id": "tooltip-phlib-util-4",
+      "path": "phlib/util.c",
+      "context": "PhMoveReference(&string, PhConcatStrings2(L\"{text}\",",
+      "items": [
+        { "id": "a", "source": "a ", "translation": "1 " }
+      ]
+    },
+    {
+      "id": "relative-time-systeminformer-procrec",
+      "path": "SystemInformer/procrec.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "s-ago-s", "source": "%s ago (%s)", "translation": "%s前（%s）" }
+      ]
+    },
+    {
+      "id": "relative-time-onlinechecks-api",
+      "path": "plugins/OnlineChecks/api.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "s-ago-s", "source": "%s ago (%s)", "translation": "%s前（%s）" }
+      ]
+    },
+    {
+      "id": "relative-time-tools-peview-layout",
+      "path": "tools/peview/layout.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "s-s-ago", "source": "%s (%s ago)", "translation": "%s（%s前）" }
+      ]
+    },
+    {
+      "id": "relative-time-tools-peview-peprp",
+      "path": "tools/peview/peprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "s-s-ago", "source": "%s (%s ago)", "translation": "%s（%s前）" }
+      ]
+    },
+    {
+      "id": "relative-time-tools-peview-secprp",
+      "path": "tools/peview/secprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "s-s-ago", "source": "%s (%s ago)", "translation": "%s（%s前）" }
+      ]
+    },
+    {
+      "id": "relative-time-extendedtools-pwrgrid",
+      "path": "plugins/ExtendedTools/pwrgrid.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "in-moments", "source": "in moments", "translation": "片刻后" },
+        { "id": "just-now", "source": "just now", "translation": "刚刚" },
+        { "id": "in-u-h-u-m-u-s", "source": "in %u h %u m %u s", "translation": "%u 小时 %u 分钟 %u 秒后" },
+        { "id": "u-h-u-m-u-s-ago", "source": "%u h %u m %u s ago", "translation": "%u 小时 %u 分钟 %u 秒前" },
+        { "id": "in-u-h-u-m", "source": "in %u h %u m", "translation": "%u 小时 %u 分钟后" },
+        { "id": "u-h-u-m-ago", "source": "%u h %u m ago", "translation": "%u 小时 %u 分钟前" },
+        { "id": "in-u-h-u-s", "source": "in %u h %u s", "translation": "%u 小时 %u 秒后" },
+        { "id": "u-h-u-s-ago", "source": "%u h %u s ago", "translation": "%u 小时 %u 秒前" },
+        { "id": "in-u-h", "source": "in %u h", "translation": "%u 小时后" },
+        { "id": "u-h-ago", "source": "%u h ago", "translation": "%u 小时前" },
+        { "id": "in-u-m-u-s", "source": "in %u m %u s", "translation": "%u 分钟 %u 秒后" },
+        { "id": "u-m-u-s-ago", "source": "%u m %u s ago", "translation": "%u 分钟 %u 秒前" },
+        { "id": "in-u-m", "source": "in %u m", "translation": "%u 分钟后" },
+        { "id": "u-m-ago", "source": "%u m ago", "translation": "%u 分钟前" },
+        { "id": "in-u-s", "source": "in %u s", "translation": "%u 秒后" },
+        { "id": "u-s-ago", "source": "%u s ago", "translation": "%u 秒前" }
+      ]
+    },
+    {
+      "id": "message-systeminformer-miniinfo",
+      "path": "SystemInformer/miniinfo.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "make-sure-the-explorer-executable-file-is-presen", "source": "Make sure the Explorer executable file is present.", "translation": "请确认 Explorer 可执行文件存在。" }
       ]
     }
   ]
