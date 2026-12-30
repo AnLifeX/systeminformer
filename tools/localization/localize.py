@@ -92,6 +92,10 @@ INTENTIONALLY_UNTRANSLATED_UI_TEXT = {
     "NPU:",
     "UIAccess:",
     "URL:",
+    # Off-screen menu that phlib/controls/emenudx.cpp draws once to warm up its text cache.
+    r"ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz\bEnter",
+    r"ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz\bCtrl+Shift+C",
+    r"&Disabled...\bDel",
 }
 FORMAT_ONLY_UNITS = {"B", "KB", "MB", "GB", "TB", "ms", "s"}
 C_STRING_PATTERN = re.compile(r'(?<![A-Za-z0-9_])(?:u8|u|U|L)?"((?:\\.|[^"\\])*)"')

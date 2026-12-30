@@ -2762,16 +2762,14 @@
         { "id": "cycles-normal-kernel", "source": "Cycles: normal kernel", "translation": "周期数：正常内核态" },
         { "id": "cycles-low-user", "source": "Cycles: low/background user", "translation": "周期数：低优先级/后台用户态" },
         { "id": "cycles-low-kernel", "source": "Cycles: low/background kernel", "translation": "周期数：低优先级/后台内核态" },
-        { "id": "disk-energy-uj", "source": "Disk energy (uJ)", "translation": "磁盘能耗（μJ）" },
         { "id": "disk-energy-j", "source": "Disk energy (J)", "translation": "磁盘能耗（J）" },
         { "id": "disk-energy-wh", "source": "Disk energy (Wh)", "translation": "磁盘能耗（Wh）" },
         { "id": "disk-power", "source": "Disk power (W)", "translation": "磁盘功率（W）" },
-        { "id": "network-tail-uj", "source": "Network tail energy (uJ)", "translation": "网络尾部能耗（μJ）" },
         { "id": "network-tail-j", "source": "Network tail energy (J)", "translation": "网络尾部能耗（J）" },
         { "id": "network-tail-wh", "source": "Network tail energy (Wh)", "translation": "网络尾部能耗（Wh）" },
         { "id": "network-tail-power", "source": "Network tail power (W)", "translation": "网络尾部功率（W）" },
         { "id": "carbon", "source": "Carbon impact", "translation": "碳影响" },
-        { "id": "network-txrx", "source": "Network Tx/Rx bytes", "translation": "网络收发字节数" },
+        { "id": "network-txrx", "source": "Network Tx/Rx bytes", "translation": "网络收发字节数", "expected": 2 },
         { "id": "mbb-txrx", "source": "MBB Tx/Rx bytes", "translation": "移动宽带收发字节数" },
         { "id": "foreground-duration", "source": "Foreground duration", "translation": "前台持续时间" },
         { "id": "desktop-visible", "source": "Desktop visible duration", "translation": "桌面可见持续时间" },
@@ -2792,8 +2790,7 @@
         { "id": "running-time", "source": "Running time", "translation": "运行时间" },
         { "id": "suspended-time", "source": "Suspended time", "translation": "挂起时间" },
         { "id": "hang-count", "source": "Hang count", "translation": "无响应次数" },
-        { "id": "ghost-count", "source": "Ghost count", "translation": "幽灵窗口次数" },
-        { "id": "network-txrx-compact", "source": "NetworkTxRxBytes", "translation": "网络收发字节总计" }
+        { "id": "ghost-count", "source": "Ghost count", "translation": "幽灵窗口次数" }
       ]
     },
     {
@@ -2891,7 +2888,7 @@
         { "id": "computer", "source": "Computer", "translation": "计算机" },
         { "id": "label", "source": "Label", "translation": "标签" },
         { "id": "logon-session", "source": "Logon session", "translation": "登录会话" },
-        { "id": "na", "source": "N/A", "translation": "不适用", "expected": 13 },
+        { "id": "na", "source": "N/A", "translation": "不适用", "expected": 15 },
         { "id": "general", "source": "General", "translation": "常规", "expected": 3 },
         { "id": "container", "source": "Container", "translation": "容器" },
         { "id": "capabilities", "source": "Capabilities", "translation": "功能", "expected": 2 },
@@ -5974,7 +5971,7 @@
       "path": "SystemInformer/delayhook.c",
       "context": "L\"{text}\"",
       "items": [
-        { "id": "window-class-error", "source": "Unable to register window class.", "translation": "无法注册窗口类。", "expected": 8 },
+        { "id": "window-class-error", "source": "Unable to register window class.", "translation": "无法注册窗口类。", "expected": 9 },
         { "id": "detours-error", "source": "Unable to commit detours transaction.", "translation": "无法提交 Detours 事务。" }
       ]
     },
@@ -8072,7 +8069,7 @@
         { "id": "app-identity-sid", "source": "App identity SID", "translation": "应用标识 SID" },
         { "id": "app-instance-sid", "source": "App instance SID", "translation": "应用实例 SID" },
         { "id": "app-suite-sid", "source": "App suite SID", "translation": "应用套件 SID" },
-        { "id": "package", "source": "Package", "translation": "程序包" }
+        { "id": "package", "source": "Package", "translation": "程序包", "expected": 2 }
       ]
     },
     {
@@ -8178,8 +8175,8 @@
         { "id": "number", "source": "Number", "translation": "编号" },
         { "id": "path", "source": "Path", "translation": "路径" },
         { "id": "child", "source": "Child", "translation": "子级" },
-        { "id": "true", "source": "True", "translation": "真", "expected": 12 },
-        { "id": "false", "source": "False", "translation": "假", "expected": 12 }
+        { "id": "true", "source": "True", "translation": "真", "expected": 16 },
+        { "id": "false", "source": "False", "translation": "假", "expected": 16 }
       ]
     },
     {
@@ -8722,6 +8719,102 @@
       "context": "        L\"{text}\"",
       "items": [
         { "id": "text", "source": ".", "translation": "。" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-extendedtools-cacheprp",
+      "path": "plugins/ExtendedTools/cacheprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "percentlu-pf", "source": "%lu (PF)", "translation": "%lu（预取）" },
+        { "id": "software-prefetch", "source": "&Software prefetch", "translation": "软件预取(&S)", "expected": 2 },
+        { "id": "nprefetch", "source": "\\nPrefetch: ", "translation": "\\n预取：" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-extendedtools-wbcl",
+      "path": "plugins/ExtendedTools/wbcl.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "firmware-and-uefi-boot-measurements", "source": "Firmware and UEFI boot measurements", "translation": "固件和 UEFI 启动度量" },
+        { "id": "windows-measured-boot-records", "source": "Windows measured-boot records", "translation": "Windows 度量启动记录" },
+        { "id": "other-pcr-measurements", "source": "Other PCR measurements", "translation": "其他 PCR 度量" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-systeminformer-actions",
+      "path": "SystemInformer/actions.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "unable-to-open-the-app-settings", "source": "Unable to open the app settings", "translation": "无法打开应用设置" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-systeminformer-appsup",
+      "path": "SystemInformer/appsup.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "the-selected-name-contains-a-quotation-mark-and-", "source": "The selected name contains a quotation mark and cannot be used in this command.", "translation": "所选名称包含引号，无法在此命令中使用。" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-systeminformer-netlist",
+      "path": "SystemInformer/netlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "mode", "source": "Mode", "translation": "模式" },
+        { "id": "family", "source": "Family", "translation": "地址族" },
+        { "id": "nagle-enabled", "source": "Nagle enabled", "translation": "启用 Nagle" },
+        { "id": "applied-setting", "source": "Applied setting", "translation": "应用的设置" },
+        { "id": "connection-duration", "source": "Connection duration", "translation": "连接时长" },
+        { "id": "sack-enabled", "source": "SACK enabled", "translation": "启用 SACK" },
+        { "id": "send-window-scale", "source": "Send window scale", "translation": "发送窗口缩放" },
+        { "id": "receive-window-scale", "source": "Receive window scale", "translation": "接收窗口缩放" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-systeminformer-prpgstat",
+      "path": "SystemInformer/prpgstat.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "disk-energy", "source": "Disk energy", "translation": "磁盘能耗" },
+        { "id": "network-tail-energy", "source": "Network tail energy", "translation": "网络尾部能耗" },
+        { "id": "foreground-time-percent", "source": "Foreground time %", "translation": "前台时间占比 %" },
+        { "id": "visible-time-percent", "source": "Visible time %", "translation": "可见时间占比 %" },
+        { "id": "interaction-time-percent", "source": "Interaction time %", "translation": "交互时间占比 %" },
+        { "id": "cpu-active-time-percent", "source": "CPU active time %", "translation": "CPU 活动时间占比 %" },
+        { "id": "disk-active-time-percent", "source": "Disk active time %", "translation": "磁盘活动时间占比 %" },
+        { "id": "background-time-percent", "source": "Background time %", "translation": "后台时间占比 %" },
+        { "id": "display-required-time-percent", "source": "Display required time %", "translation": "要求保持显示时间占比 %" },
+        { "id": "suspended-time-percent", "source": "Suspended time %", "translation": "挂起时间占比 %" },
+        { "id": "foreground-idle-time", "source": "Foreground idle time", "translation": "前台空闲时间" },
+        { "id": "visible-not-foreground", "source": "Visible not foreground", "translation": "可见但非前台时间" },
+        { "id": "foreground-efficiency", "source": "Foreground efficiency", "translation": "前台效率" },
+        { "id": "interaction-efficiency", "source": "Interaction efficiency", "translation": "交互效率" },
+        { "id": "input-rate", "source": "Input rate", "translation": "输入速率" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-systeminformer-thrdlist",
+      "path": "SystemInformer/thrdlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "cpu-affinity", "source": "CPU (affinity)", "translation": "CPU（相关性）" }
+      ]
+    },
+    {
+      "id": "upstream-6e00e611a-systeminformer-tokprp",
+      "path": "SystemInformer/tokprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "app-silo", "source": "App silo", "translation": "应用隔离" },
+        { "id": "learning-mode", "source": "Learning mode", "translation": "学习模式" },
+        { "id": "system-managed-admin", "source": "System managed admin", "translation": "系统托管管理员" },
+        { "id": "tamper-protection", "source": "Tamper protection", "translation": "防篡改保护" },
+        { "id": "app-identity-origin", "source": "App identity origin", "translation": "应用标识来源" },
+        { "id": "entitlements", "source": "Entitlements", "translation": "授权项" },
+        { "id": "entitlement", "source": "Entitlement", "translation": "授权" },
+        { "id": "image-hash", "source": "Image hash", "translation": "映像哈希" }
       ]
     }
   ]
