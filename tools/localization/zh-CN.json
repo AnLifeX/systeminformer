@@ -13475,6 +13475,153 @@
         { "id": "mapped-file", "source": "Mapped file", "translation": "映射文件", "expected": 3 },
         { "id": "mapped-image", "source": "Mapped image", "translation": "映射映像", "expected": 3 }
       ]
+    },
+    {
+      "id": "short-systeminformer-hndlprp",
+      "path": "SystemInformer/hndlprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用", "expected": 23 }
+      ]
+    },
+    {
+      "id": "short-systeminformer-procprp",
+      "path": "SystemInformer/procprp.c",
+      "context": "natext = PH_STRINGREF_INIT(L\"{text}\")",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用" }
+      ]
+    },
+    {
+      "id": "short-systeminformer-procprp-2",
+      "path": "SystemInformer/procprp.c",
+      "context": "seperator = PH_STRINGREF_INIT(L\"{text}\")",
+      "items": [
+        { "id": "separator", "source": ": ", "translation": "：" }
+      ]
+    },
+    {
+      "id": "short-systeminformer-prpggen",
+      "path": "SystemInformer/prpggen.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable-arch", "source": "N/A ", "translation": "不适用 " }
+      ]
+    },
+    {
+      "id": "short-systeminformer-prpgstat",
+      "path": "SystemInformer/prpgstat.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用", "expected": 46 }
+      ]
+    },
+    {
+      "id": "short-systeminformer-thrdlist",
+      "path": "SystemInformer/thrdlist.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用", "expected": 2 }
+      ]
+    },
+    {
+      "id": "short-systeminformer-thrdstk",
+      "path": "SystemInformer/thrdstk.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用", "expected": 5 }
+      ]
+    },
+    {
+      "id": "short-plugins-extendedtools-objprp",
+      "path": "plugins/ExtendedTools/objprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用" }
+      ]
+    },
+    {
+      "id": "short-plugins-extendedtools-pwrgrid",
+      "path": "plugins/ExtendedTools/pwrgrid.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用", "expected": 4 }
+      ]
+    },
+    {
+      "id": "short-plugins-hardwaredevices-ndis",
+      "path": "plugins/HardwareDevices/ndis.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用" }
+      ]
+    },
+    {
+      "id": "short-plugins-hardwaredevices-netdetails",
+      "path": "plugins/HardwareDevices/netdetails.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用" }
+      ]
+    },
+    {
+      "id": "short-plugins-windowexplorer-wndprp",
+      "path": "plugins/WindowExplorer/wndprp.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "not-applicable", "source": "N/A", "translation": "不适用", "expected": 17 }
+      ]
+    },
+    {
+      "id": "short-systeminformer-informerwnd",
+      "path": "SystemInformer/informerwnd.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "no", "source": "No", "translation": "否" }
+      ]
+    },
+    {
+      "id": "short-plugins-extendedtools-fwtab",
+      "path": "plugins/ExtendedTools/fwtab.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "in", "source": "In", "translation": "入站" },
+        { "id": "fwd", "source": "FWD", "translation": "转发" },
+        { "id": "bi", "source": "BI", "translation": "双向" }
+      ]
+    },
+    {
+      "id": "short-plugins-onlinechecks-upload",
+      "path": "plugins/OnlineChecks/upload.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "of", "source": " of ", "translation": " / ", "expected": 3 }
+      ]
+    },
+    {
+      "id": "short-plugins-networktools-update",
+      "path": "plugins/NetworkTools/update.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "of", "source": " of ", "translation": " / " }
+      ]
+    },
+    {
+      "id": "short-phlib-hndlinfo",
+      "path": "phlib/hndlinfo.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "on", "source": " on ", "translation": "，端口：" }
+      ]
+    },
+    {
+      "id": "short-phlib-nativesocket",
+      "path": "phlib/nativesocket.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "on", "source": " on ", "translation": " 本地 " },
+        { "id": "to", "source": " to ", "translation": " 远程 " }
+      ]
     }
   ]
 }
