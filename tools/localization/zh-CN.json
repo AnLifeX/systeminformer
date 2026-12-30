@@ -8863,6 +8863,27 @@
         { "id": "desktop-title", "source": "Desktop Windows", "translation": "桌面窗口" },
         { "id": "desktop-prompt", "source": "Display windows for the following desktop:", "translation": "显示以下桌面的窗口：" }
       ]
+    },
+    {
+      "id": "tcp-states",
+      "path": "SystemInformer/netprv.c",
+      "context": "SIP(SREF(L\"{text}\"), ",
+      "items": [
+        { "id": "unknown", "source": "Unknown", "translation": "未知", "expected": 2 },
+        { "id": "closed", "source": "Closed", "translation": "已关闭" },
+        { "id": "listen", "source": "Listen", "translation": "侦听" },
+        { "id": "syn-sent", "source": "SYN sent", "translation": "已发送 SYN" },
+        { "id": "syn-received", "source": "SYN received", "translation": "已收到 SYN" },
+        { "id": "established", "source": "Established", "translation": "已建立" },
+        { "id": "fin-wait-1", "source": "FIN wait 1", "translation": "等待 FIN 1" },
+        { "id": "fin-wait-2", "source": "FIN wait 2", "translation": "等待 FIN 2" },
+        { "id": "close-wait", "source": "Close wait", "translation": "等待关闭" },
+        { "id": "closing", "source": "Closing", "translation": "正在关闭" },
+        { "id": "last-ack", "source": "Last ACK", "translation": "等待最后 ACK" },
+        { "id": "time-wait", "source": "Time wait", "translation": "等待超时" },
+        { "id": "delete-tcb", "source": "Delete TCB", "translation": "删除 TCB" },
+        { "id": "bound", "source": "Bound", "translation": "已绑定" }
+      ]
     }
   ]
 }
