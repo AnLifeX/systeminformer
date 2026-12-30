@@ -215,12 +215,13 @@ class LocalizationCliTests(unittest.TestCase):
                 'PhAddListViewGroupItem(list, 1, MAXINT, L"App identity", NULL);',
                 'PhListView_AddGroupItem(context, 1, 2, L"Disk energy", NULL);',
                 'button = PhCreateWindow(WC_BUTTON, L"Close", WS_CHILD, 0, 0);',
+                'while (PhaChoiceDialog(hwnd, L"Edit entry", L"Edit the value:", NULL, 0, NULL, 0, &choice, NULL, NULL))',
             )
         )
         found = [c.text for c in localize.extract_c_candidates("demo.c", text)]
         self.assertEqual(
             found,
-            ["The name contains a quotation mark.", "Tamper protection", "App identity", "Disk energy", "Close"],
+            ["The name contains a quotation mark.", "Tamper protection", "App identity", "Disk energy", "Close", "Edit entry", "Edit the value:"],
         )
 
     def test_audit_reports_uncovered_ui_sinks_and_ignores_covered_text(self):

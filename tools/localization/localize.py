@@ -119,6 +119,10 @@ UI_CALL_PATTERNS = (
         re.compile(r"\bPhCreateWindow(?:Ex)?\s*\("),
     ),
     (
+        "input-dialog",
+        re.compile(r"\bPha?ChoiceDialog\s*\("),
+    ),
+    (
         "column",
         re.compile(r"\b(?:PhAddTreeNewColumn[A-Za-z0-9_]*|PhAddListViewColumn)\s*\("),
     ),

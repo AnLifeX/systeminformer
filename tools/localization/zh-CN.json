@@ -8816,6 +8816,53 @@
         { "id": "entitlement", "source": "Entitlement", "translation": "授权" },
         { "id": "image-hash", "source": "Image hash", "translation": "映像哈希" }
       ]
+    },
+    {
+      "id": "input-dialog-systeminformer-actions",
+      "path": "SystemInformer/actions.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "connect-session", "source": "Connect to session", "translation": "连接到会话" },
+        { "id": "password-prompt", "source": "Password:", "translation": "密码：" }
+      ]
+    },
+    {
+      "id": "input-dialog-systeminformer-memrslt",
+      "path": "SystemInformer/memrslt.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "filter-title", "source": "Filter", "translation": "筛选" },
+        { "id": "filter-prompt", "source": "Enter the filter pattern:", "translation": "输入筛选模式：" }
+      ]
+    },
+    {
+      "id": "input-dialog-extendedservices-other",
+      "path": "plugins/ExtendedServices/other.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "add-privilege", "source": "Add privilege", "translation": "添加特权" },
+        { "id": "select-privilege", "source": "Select a privilege to add:", "translation": "选择要添加的特权：" }
+      ]
+    },
+    {
+      "id": "input-dialog-networktools-main",
+      "path": "plugins/NetworkTools/main.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "ping-title", "source": "Ping the Hostname or IP Address", "translation": "Ping 主机名或 IP 地址" },
+        { "id": "tracert-title", "source": "Tracert the Hostname or IP Address", "translation": "跟踪到主机名或 IP 地址的路由" },
+        { "id": "whois-title", "source": "Whois the Hostname or IP Address", "translation": "查询主机名或 IP 地址的 Whois 信息" },
+        { "id": "address-help", "source": "You can use an IPv4 or IPv6 address as the target or a fully qualified domain name (FQDN) or a website URL as the target.", "translation": "目标可以是 IPv4 或 IPv6 地址、完全限定域名（FQDN）或网站 URL。", "expected": 3 }
+      ]
+    },
+    {
+      "id": "input-dialog-windowexplorer-main",
+      "path": "plugins/WindowExplorer/main.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "desktop-title", "source": "Desktop Windows", "translation": "桌面窗口" },
+        { "id": "desktop-prompt", "source": "Display windows for the following desktop:", "translation": "显示以下桌面的窗口：" }
+      ]
     }
   ]
 }
