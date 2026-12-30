@@ -839,6 +839,7 @@
 #define ID_OBJECT_CLOSE                 10119
 #define ID_OBJECT_PROPERTIES            10120
 #define ID_HELP_DEBUGCONSOLE            10122
+#define ID_HELP_OPENINSTALLFOLDER       10900
 #define ID_TOOLS_PAGEFILES              10126
 #define ID_USER_DISCONNECT              10127
 #define ID_USER_LOGOFF                  10128
