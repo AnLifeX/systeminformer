@@ -366,14 +366,8 @@ if ($ScreenshotDirectory) { Copy-Item -LiteralPath $logPath -Destination $Screen
 
 # The oldest entries are discarded when the file is too large.
 [IO.File]::WriteAllText($logPath, ("2000-01-01 00:00:00.000 [Test] old`r`n" * 40000))
-# N.B. A file can't be truncated while it is scanned by security software, so the next run tries again.
-for ($i = 0; $i -lt 10; $i++) {
-    Uninstall-Silent $SetupPath | Out-Null
-    $length = (Get-Item -LiteralPath $logPath).Length
-    if ($length -lt 600KB) { break }
-    Start-Sleep -Seconds 1
-}
-Write-Host "  attempts $($i + 1)"
+Uninstall-Silent $SetupPath | Out-Null
+$length = (Get-Item -LiteralPath $logPath).Length
 Assert-That ($length -gt 500KB -and $length -lt 600KB) "log trimmed to $length bytes"
 
 if ($failures.Count) {

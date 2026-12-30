@@ -378,7 +378,7 @@ static BOOL WINAPI SetEndOfFile_Stub(
 
     if (NT_SUCCESS(status))
     {
-        status = PhSetFilePosition(hFile, &position);
+        status = PhSetFileSize(hFile, &position);
     }
 
     PhSetLastError(PhNtStatusToDosError(status));
