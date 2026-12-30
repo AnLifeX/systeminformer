@@ -475,6 +475,10 @@ BOOLEAN QueryUpdateData(
 
 CleanupExit:
 
+    // Keep the reason so the error page can show it.
+    if (!success)
+        Context->UpdateStatus = status;
+
     if (httpContext)
         PhHttpDestroy(httpContext);
     if (jsonString)

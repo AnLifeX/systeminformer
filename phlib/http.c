@@ -268,11 +268,8 @@ NTSTATUS PhHttpInitialize(
             PhHttpSetOption(sessionHandle, WINHTTP_OPTION_TCP_FAST_OPEN, TRUE);
         }
 
-        if (WindowsVersion >= WINDOWS_11_24H2)
-        {
-            PhHttpSetOption(sessionHandle, WINHTTP_OPTION_ENABLE_HTTP_PROTOCOL, WINHTTP_PROTOCOL_FLAG_HTTP2 | WINHTTP_PROTOCOL_FLAG_HTTP3);
-            PhHttpSetOption(sessionHandle, WINHTTP_OPTION_HTTP3_HANDSHAKE_TIMEOUT, 5000); // 5 second timeout before reverting to HTTP2
-        }
+        // N.B. HTTP3 is not enabled. On networks that drop QUIC traffic, requests on Windows 11 24H2 and above
+        // stall well past WINHTTP_OPTION_HTTP3_HANDSHAKE_TIMEOUT instead of reverting to HTTP2.
     }
 
     *HttpContext = httpContext;
@@ -2024,7 +2021,7 @@ NTSTATUS PhHttpErrorToNtStatus(
     switch (WinhttpError)
     {
     case ERROR_WINHTTP_OUT_OF_HANDLES: return STATUS_NO_MEMORY;
-    case ERROR_WINHTTP_TIMEOUT: return STATUS_TIMEOUT;
+    case ERROR_WINHTTP_TIMEOUT: return STATUS_IO_TIMEOUT; // STATUS_TIMEOUT is a success code
     case ERROR_WINHTTP_INTERNAL_ERROR: return STATUS_INTERNAL_ERROR;
     case ERROR_WINHTTP_INVALID_URL: return STATUS_OBJECT_PATH_INVALID;
     case ERROR_WINHTTP_UNRECOGNIZED_SCHEME: return STATUS_OBJECT_NAME_INVALID;
@@ -2766,11 +2763,7 @@ HINTERNET PhCreateDohConnectionHandle(
                     PhHttpSetOption(httpSessionHandle, WINHTTP_OPTION_TCP_FAST_OPEN, TRUE);
                 }
 
-                if (WindowsVersion >= WINDOWS_11_24H2)
-                {
-                    PhHttpSetOption(httpSessionHandle, WINHTTP_OPTION_ENABLE_HTTP_PROTOCOL, WINHTTP_PROTOCOL_FLAG_HTTP2 | WINHTTP_PROTOCOL_FLAG_HTTP3);
-                    PhHttpSetOption(httpSessionHandle, WINHTTP_OPTION_HTTP3_HANDSHAKE_TIMEOUT, 5000); // 5 second timeout before reverting to HTTP2
-                }
+                // N.B. HTTP3 is not enabled, see PhHttpInitialize.
             }
 
             PhHttpSetOption(httpSessionHandle, WINHTTP_OPTION_MAX_CONNS_PER_SERVER, 1);
