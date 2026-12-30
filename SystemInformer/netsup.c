@@ -775,6 +775,90 @@ NTSTATUS PhNsiAsyncDeviceIoControl(
 
 #endif
 
+#if !defined(PH_INLINE_NSI)
+
+/**
+ * Converts TCP status rows returned by older versions of Windows to NSI_TCP_STATUS_ROW.
+ *
+ * NSI_TCP_STATUS_ROW is 24 bytes, but Windows 10 only has the first 16 bytes (up to and including AppliedSetting).
+ * The provider accepts a larger entry size and still writes 16-byte rows back to back, so every row after the first
+ * one would be read from the wrong offset. The provider rejects entry sizes smaller than its own row, which is used
+ * to detect the row size instead of relying on the Windows version.
+ *
+ * \param ModuleId The NPI module identifier of the enumerated table.
+ * \param ObjectId The NSI object identifier of the enumerated table.
+ * \param DynamicTable The zero-allocated table of Count entries of DynamicEntrySize bytes, converted in place.
+ * \param DynamicEntrySize The size, in bytes, of each entry requested by the caller.
+ * \param Count The number of entries returned by the provider.
+ */
+static VOID PhpNsiFixupTcpStatusRows(
+    _In_ PNPI_MODULEID ModuleId,
+    _In_ NSI_OBJECT_ID ObjectId,
+    _Inout_updates_bytes_(Count * DynamicEntrySize) PVOID DynamicTable,
+    _In_ ULONG DynamicEntrySize,
+    _In_ ULONG Count
+    )
+{
+    enum { LegacyRowSize = FIELD_OFFSET(NSI_TCP_STATUS_ROW, ConnectionDuration) };
+    static LONG legacyRows = -1; // -1: unknown, 0: native rows, 1: legacy rows
+    LONG legacy;
+
+    if (DynamicEntrySize != sizeof(NSI_TCP_STATUS_ROW) || Count < 2)
+        return;
+    if (!IsEqualGUID(&ModuleId->Guid, &NPI_MS_TCP_MODULEID.Guid))
+        return;
+    if (ObjectId != NsiTcpObjectAllConnections && ObjectId != NsiTcpObjectBasicConnections &&
+        ObjectId != NsiTcpObjectListeningConnections && ObjectId != NsiTcpObjectBoundConnections)
+        return;
+
+    legacy = ReadAcquire(&legacyRows);
+
+    if (legacy == -1)
+    {
+        NTSTATUS status;
+        NSI_TCP_KEY_ROW keyRow;
+        NSI_TCP_STATUS_ROW statusRow;
+        ULONG count = 1;
+
+        status = PhNsiEnumerateObjectsAllParameters(
+            NsiActive,
+            NsiGetFirst,
+            ModuleId,
+            ObjectId,
+            &keyRow,
+            sizeof(NSI_TCP_KEY_ROW),
+            NULL,
+            0,
+            &statusRow,
+            LegacyRowSize,
+            NULL,
+            0,
+            &count
+            );
+
+        legacy = NT_SUCCESS(status) || status == STATUS_BUFFER_OVERFLOW;
+
+        if (!legacy && status != STATUS_BUFFER_TOO_SMALL)
+            return; // Unrelated failure; try again next time.
+
+        WriteRelease(&legacyRows, legacy);
+    }
+
+    if (!legacy)
+        return;
+
+    // Expand from the last row so that no source row is overwritten before it is copied.
+    for (ULONG i = Count; i-- != 0; )
+    {
+        PUCHAR row = PTR_ADD_OFFSET(DynamicTable, (SIZE_T)i * sizeof(NSI_TCP_STATUS_ROW));
+
+        RtlMoveMemory(row, PTR_ADD_OFFSET(DynamicTable, (SIZE_T)i * LegacyRowSize), LegacyRowSize);
+        RtlZeroMemory(PTR_ADD_OFFSET(row, LegacyRowSize), sizeof(NSI_TCP_STATUS_ROW) - LegacyRowSize);
+    }
+}
+
+#endif
+
 /**
  * Enumerates all instances of an NSI object and allocates the key and parameter tables (nsi!NsiAllocateAndGetTable). The enumeration is retried when the table grows between calls.
  *
@@ -910,6 +994,9 @@ NTSTATUS PhNsiAllocateAndGetTable(
 
         if (!NT_SUCCESS(status))
             goto CleanupExit;
+
+        if (rodBuffer)
+            PhpNsiFixupTcpStatusRows(ModuleId, ObjectId, rodBuffer, DynamicEntrySize, count);
 
         if (KeyTable && keyBuffer) *KeyTable = keyBuffer;
         if (ReadWriteTable && rwBuffer) *ReadWriteTable = rwBuffer;
