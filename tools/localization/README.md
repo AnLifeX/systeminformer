@@ -35,6 +35,9 @@ python tools/localization/localize.py audit
 # 只审计指定目录或文件（--path 可以重复）
 python tools/localization/localize.py audit --path SystemInformer --path plugins/WindowExplorer
 
+# 合并上游后、提交前：按上游改动调整译文表（--base 为合并前的提交）
+python tools/localization/localize.py reconcile --base HEAD
+
 # 将生成的源码改动还原为上游原文
 python tools/localization/localize.py revert
 
@@ -61,7 +64,9 @@ python -m unittest discover -s tools/localization/tests -v
 - `context`：只包含一个 `{text}` 标记的精确上下文；
 - `source`：上游原文；
 - `translation`：简体中文译文；
-- `expected`：可选，预期匹配次数，默认是 `1`。
+- `expected`：可选，预期匹配次数，默认是 `1`；
+- `keep`：可选，不替换的用法列表，由 `reconcile` 写入。例如 `PhEqualString2#1` 表示传给
+  `PhEqualString2` 第 2 个参数的同名字符串保持英文。确认可以翻译后，删掉该项并更新 `expected`。
 
 示例：
 
@@ -92,6 +97,17 @@ python -m unittest discover -s tools/localization/tests -v
 
 这样设计是为了让上游变化显式暴露，避免“尽力替换”误伤无关的程序逻辑。
 
+## 随上游调整译文表
+
+`reconcile` 比较合并前后的源码，根据字符串传给哪个函数、赋给哪个变量来判断用途：
+
+- 出现次数变多：与已翻译处用法相同，或传给已知界面函数的，照常替换；用于比较、查找等程序判断，
+  或无法确定的，写入 `keep` 保持英文；
+- 出现次数变少：更新 `expected`；
+- 完全消失：移除规则。一次超过 50 条时直接失败，不修改译文表。
+
+调整后的译文表仍需通过上面的全部严格校验。
+
 ## 添加汉化规则
 
 1. 确认可见文本确实面向用户，不是内部协议值；
@@ -108,12 +124,11 @@ python -m unittest discover -s tools/localization/tests -v
 完整 Windows Release 构建只在以下情况运行：
 
 - 手动运行 `zh-CN build`；
-- 上游正式 Tag 通过自动汉化检查后，由机器人推送带 `[release]` 标记的同步提交。
+- 推送的提交信息带 `[release]`，包括 `zh-CN upstream sync` 自动合并上游时的提交。
 
 普通提交可能显示为 `skipped`，但不会占用 Windows runner 或上传 Artifact。提交信息包含 `[build]` 时只构建
 x64 主程序及其必需的 x86/WOW64 辅助组件，并将 `Release64` 的内容直接作为单个 Artifact 上传；不会生成
 ARM64 或独立 i386 成品。Artifact 保留期为 1 天。
 
-上游检查工作流每天读取官方 `master` 和正式版本 Tag。普通提交只做兼容性检查；新正式 Tag 只有在完整汉化
-检查通过后才会自动合并到 `zh-CN`，并触发正式构建和 Release。任何汉化规则漂移都会阻止合并和发布。
+`zh-CN upstream sync` 每天镜像官方 `master`，并把最新一个能编译的提交合并进 `zh-CN`，详见仓库 README 的“上游同步”。
 手动发布汉化改动时不需要手工创建 Tag，直接在 Actions 中运行 `zh-CN build` 即可。

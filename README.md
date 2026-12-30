@@ -123,7 +123,16 @@ git push origin zh-CN
 | 任务 | 做什么 | 失败时 |
 | --- | --- | --- |
 | `sync` | 把官方 `master` 原样镜像到 `upstream` 分支 | 只在缺少令牌或网络故障时失败 |
-| `merge` | 把 `upstream` 中最新一个通过官方编译 CI 的提交合并进 `zh-CN`，运行完整汉化检查后推送；合并提交带 `[release]`，触发 `zh-CN build` 发布 | `zh-CN` 不变，`upstream` 照常更新；运行摘要列出冲突文件，下次定时任务重试 |
+| `merge` | 把 `upstream` 中最新一个通过官方编译 CI 的提交合并进 `zh-CN`，按上游改动调整译文表并运行完整汉化检查后推送；合并提交带 `[release]`，触发 `zh-CN build` 发布 | `zh-CN` 不变，`upstream` 照常更新；运行摘要列出原因，下次定时任务重试 |
+
+上游改动界面文字不会阻止合并，处理结果列在运行摘要中：
+
+| 上游的变化 | 处理 |
+| --- | --- |
+| 同一句英文多用了几处，用法与已翻译处相同或属于界面文字 | 照常替换为中文 |
+| 多出来的用在程序判断里，或无法确定用途 | 保持英文，等待人工确认 |
+| 原文被改掉或删除 | 移除旧译文，新文本暂为英文 |
+| 一次有超过 50 条译文失效（通常是文件被移动或改名） | 任务失败，不合并 |
 
 合并冲突需要在本地解决：
 
@@ -131,7 +140,8 @@ git push origin zh-CN
 git fetch origin
 git switch zh-CN
 git merge <运行摘要中给出的提交>
-# 解决冲突后运行汉化检查，确认无误再提交推送
+# 解决冲突后、提交合并前：先调整译文表，再运行汉化检查，确认无误再提交推送
+python tools/localization/localize.py reconcile --base HEAD
 python tools/localization/localize.py check --state source
 python tools/localization/localize.py audit
 ```
@@ -150,7 +160,7 @@ python tools/localization/localize.py audit
 
 汉化不是直接长期修改上游 C/RC 文件。CI 在编译前读取
 [`tools/localization/zh-CN.json`](tools/localization/zh-CN.json)，按文件、上下文、原文和预期出现次数进行精确替换。
-只要上游改动导致上下文漂移，脚本就会停止，而不是猜测替换到其他位置。
+构建时只要有一条对不上，脚本就会停止，而不是猜测替换到其他位置；同步上游时则由 `reconcile` 命令先调整译文表。
 
 脚本用法和目录规则见 [`tools/localization/README.md`](tools/localization/README.md)。
 

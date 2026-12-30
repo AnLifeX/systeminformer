@@ -66,8 +66,8 @@ $keyBase64 = $null
 程序使用四段版本号比较更新。
 
 `zh-CN upstream sync` 每天先把官方 `master` 镜像到 `upstream` 分支，再把其中最新一个通过官方编译 CI 的提交合并进 `zh-CN`；
-合并和汉化检查都通过后推送 `zh-CN`，合并提交带 `[release]`，由 `zh-CN build` 自动发布。合并冲突或
-汉化规则失效时只有合并任务失败，`upstream` 照常更新，`zh-CN` 不变，下一次定时任务会重试。
+合并和汉化检查都通过后推送 `zh-CN`，合并提交带 `[release]`，由 `zh-CN build` 自动发布。上游改动的
+界面文字由 `reconcile` 自动调整，不会阻止发布，没有译文的暂为英文；合并冲突或大量规则同时失效时只有合并任务失败，`upstream` 照常更新，`zh-CN` 不变，下一次定时任务会重试。
 该工作流需要 `UPSTREAM_SYNC_TOKEN` Secret（见 README 的“上游同步”一节）。
 
 发布过程会拒绝覆盖既有 Release，并将本次四段版本与当前 `latest` 的更新元数据逐段比较；

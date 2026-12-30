@@ -7,6 +7,7 @@ import argparse
 import codecs
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -26,6 +27,17 @@ ESCAPE_PATTERN = re.compile(
     r"\\(?:[abfnrtv\\'\"?]|x[0-9A-Fa-f]+|u[0-9A-Fa-f]{4}|"
     r"U[0-9A-Fa-f]{8}|[0-7]{1,3})"
 )
+
+# Calls whose string arguments take part in program logic and must never be translated blindly.
+LOGIC_CALL_PATTERN = re.compile(
+    r"equal|compare|cmp|find|search|match|startswith|endswith|prefix|suffix|setting|"
+    r"getproc|procedure|module|library|openkey|query|hash|parse|lookup|registry|"
+    r"createfile|createkey|filename|directory|environment|atom|class",
+    re.IGNORECASE,
+)
+DISPLAY_CALL_PATTERN = re.compile(r"\b(?:PhSetListViewSubItem|PhSetStatusText|TreeNew_SetEmptyText)\s*\(")
+# Losing more rules than this at once means upstream moved files, not that it edited some text.
+MAX_DROPPED_RULES = 50
 
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".rc"}
 DEFAULT_AUDIT_PATHS = ("SystemInformer", "plugins", "phlib", "tools/CustomSetupTool")
@@ -184,6 +196,8 @@ class Translation:
     source: str
     translation: str
     expected: int
+    # Usage keys (see usage_key) of occurrences that must stay in English.
+    keep: tuple[str, ...] = ()
 
     @property
     def source_snippet(self) -> str:
@@ -339,6 +353,14 @@ def parse_translation(raw: object, index: int) -> Translation:
     if not isinstance(expected, int) or isinstance(expected, bool) or expected < 1:
         raise LocalizationError(f"translations[{index}].expected must be a positive integer")
 
+    keep = raw.get("keep", [])
+    if (
+        not isinstance(keep, list)
+        or not all(isinstance(key, str) and key for key in keep)
+        or len(set(keep)) != len(keep)
+    ):
+        raise LocalizationError(f"translations[{index}].keep must be an array of unique usage keys")
+
     entry = Translation(
         identifier=raw["id"],
         path=raw["path"],
@@ -346,6 +368,7 @@ def parse_translation(raw: object, index: int) -> Translation:
         source=raw["source"],
         translation=raw["translation"],
         expected=expected,
+        keep=tuple(keep),
     )
 
     if entry.context.count(TEXT_MARKER) != 1:
@@ -466,8 +489,130 @@ def resolve_source_path(root: Path, entry: Translation) -> Path:
     return source_path
 
 
+def snippet_offsets(text: str, snippet: str) -> list[int]:
+    offsets = []
+    offset = text.find(snippet)
+    while offset >= 0:
+        offsets.append(offset)
+        offset = text.find(snippet, offset + len(snippet))
+    return offsets
+
+
+def mask_code(text: str) -> str:
+    """Blank comments and string contents without changing any offset."""
+    return C_STRING_PATTERN.sub(
+        lambda match: match.group(0)[: match.start(1) - match.start()]
+        + " " * len(match.group(1))
+        + '"',
+        mask_c_comments(text),
+    )
+
+
+def usage_key(code: str, offset: int) -> str:
+    """Describe how the string at offset is used: "outer call#argument > inner call#argument".
+
+    code is the output of mask_code, so the key does not depend on any string contents and is
+    the same before and after translation. Assignments, returns and tables end the chain with
+    "=name", "return" and "name[]".
+    """
+    chain: list[str] = []
+    depth = 0
+    argument = 0
+    index = offset - 1
+    head_end = offset
+
+    if code[offset : offset + 1].isspace():
+        return "comment"
+
+    while index >= 0:
+        character = code[index]
+        if character in ")]":
+            depth += 1
+        elif character == "}":
+            if depth == 0 and not re.match(r"\s*,", code[index + 1 : index + 200]):
+                break
+            depth += 1
+        elif character in "([{" and depth > 0:
+            depth -= 1
+        elif character == "(":
+            callee = re.search(r"([A-Za-z_][\w>.-]*)\s*$", code[max(0, index - 200) : index])
+            if callee:
+                name = re.split(r"->|\.", callee.group(1))[-1]
+                if name not in {"if", "while", "for", "switch"}:
+                    chain.append(f"{name}#{argument}")
+            argument = 0
+            head_end = index
+        elif character == "{":
+            table = re.search(
+                r"(\w+)\s*(?:\[[^\]]*\]\s*)*=\s*$", code[max(0, index - 200) : index]
+            )
+            if table:
+                chain.append(f"{table.group(1)}[]")
+                return " > ".join(reversed(chain))
+            if not re.search(r"[{,]\s*$", code[max(0, index - 200) : index]):
+                break
+            argument = 0
+        elif depth == 0:
+            if character == ";":
+                break
+            if character == ",":
+                argument += 1
+        index -= 1
+
+    head = code[index + 1 : head_end]
+    assignment = re.search(r"(\w+)\s*(?:\[[^\]]*\]\s*)?(?<![=!<>])=(?!=)", head)
+    if assignment:
+        chain.append(f"={assignment.group(1)}")
+    elif re.match(r"\s*(?:(?:else|default\s*:|case\b[^:]*:)\s*)*return\b", head):
+        chain.append("return")
+    return " > ".join(reversed(chain)) or "unknown"
+
+
+def is_logic_usage(key: str) -> bool:
+    return any(LOGIC_CALL_PATTERN.search(part) for part in key.split(" > ") if "#" in part)
+
+
+def is_display_usage(key: str) -> bool:
+    if key in {"rc", "comment"}:
+        return True
+    if is_logic_usage(key):
+        return False
+    for part in key.split(" > "):
+        if part.startswith("="):
+            probe = f"{part[1:]} ="
+        elif "#" in part:
+            probe = f"{part.split('#')[0]}("
+        else:
+            continue
+        if DISPLAY_CALL_PATTERN.search(probe) or any(
+            pattern.search(probe) for _kind, pattern in UI_CALL_PATTERNS
+        ):
+            return True
+    return False
+
+
+def usage_keys(entry: Translation, text: str, code: str | None = None) -> list[tuple[int, str]]:
+    """Return (snippet offset, usage key) for every occurrence of the source text."""
+    offsets = snippet_offsets(text, entry.source_snippet)
+    if Path(entry.path).suffix.lower() == ".rc":
+        return [(offset, "rc") for offset in offsets]
+    if not offsets:
+        return []
+    code = mask_code(text) if code is None else code
+    # Point at the opening quote of the literal that contains the translated text.
+    prefix = entry.context[: entry.context.index(TEXT_MARKER)]
+    literal = max(prefix.rfind('"'), 0)
+    return [(offset, usage_key(code, offset + literal)) for offset in offsets]
+
+
+def source_offsets(entry: Translation, text: str) -> list[int]:
+    if not entry.keep:
+        return snippet_offsets(text, entry.source_snippet)
+    return [offset for offset, key in usage_keys(entry, text) if key not in entry.keep]
+
+
 def classify(entry: Translation, text: str) -> str:
-    source_count = text.count(entry.source_snippet)
+    source_count = len(source_offsets(entry, text))
     translated_count = text.count(entry.translated_snippet)
 
     if source_count == entry.expected and translated_count == 0:
@@ -789,7 +934,13 @@ def transform(root: Path, entries: list[Translation], direction: str) -> None:
                 continue
             old, new = entry.translated_snippet, entry.source_snippet
 
-        text_file.text = text_file.text.replace(old, new, entry.expected)
+        if direction == "apply" and entry.keep:
+            for offset in reversed(source_offsets(entry, text_file.text)):
+                text_file.text = (
+                    text_file.text[:offset] + new + text_file.text[offset + len(old) :]
+                )
+        else:
+            text_file.text = text_file.text.replace(old, new, entry.expected)
         changed_files.add(source_path)
         changed_entries += 1
 
@@ -800,13 +951,189 @@ def transform(root: Path, entries: list[Translation], direction: str) -> None:
     print(f"{action} {changed_entries} translations in {len(changed_files)} files")
 
 
+def dump_catalog(data: dict) -> str:
+    """Serialize the catalog with one item per line so merges and reviews stay readable."""
+
+    def line(value: object) -> str:
+        return json.dumps(value, ensure_ascii=False)
+
+    def item(value: dict) -> str:
+        return "{ " + ", ".join(f"{line(key)}: {line(value[key])}" for key in value) + " }"
+
+    groups = []
+    for group in data.get("groups", []):
+        header = "".join(
+            f"      {line(key)}: {line(group[key])},\n" for key in group if key != "items"
+        )
+        items = ",\n".join(f"        {item(value)}" for value in group["items"])
+        groups.append(f'    {{\n{header}      "items": [\n{items}\n      ]\n    }}')
+
+    head = "".join(
+        f"  {line(key)}: {line(data[key])},\n"
+        for key in data
+        if key not in {"translations", "groups"}
+    )
+    translations = ",\n".join(f"    {item(value)}" for value in data["translations"])
+    return (
+        f'{{\n{head}  "translations": [\n{translations}\n  ],\n'
+        f'  "groups": [\n' + ",\n".join(groups) + "\n  ]\n}\n"
+    )
+
+
+def read_base_file(root: Path, base: str, path: str) -> str | None:
+    result = subprocess.run(
+        ["git", "-C", str(root), "show", f"{base}:{Path(path).as_posix()}"],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode("utf-8-sig").replace("\r\n", "\n")
+
+
+def reconcile(
+    root: Path,
+    catalog_path: Path,
+    entries: list[Translation],
+    base: str,
+    report_path: Path | None,
+) -> None:
+    """Adapt the catalog to a source tree that changed since base, where it matched exactly.
+
+    - More occurrences than before: those used like an already translated one, or passed to a
+      known UI call, are translated too. Everything else stays in English through "keep".
+    - Fewer occurrences: the expected count is lowered.
+    - No occurrence left: the rule is removed; the new upstream text shows up in the audit.
+    """
+    result = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--verify", f"{base}^{{commit}}"],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise LocalizationError(f"unknown base commit: {base}")
+
+    texts: dict[str, tuple[str, str, str] | None] = {}
+    changes: dict[str, dict | None] = {}
+    more, fewer, kept, dropped = [], [], [], []
+
+    for entry in entries:
+        if entry.path not in texts:
+            path = root / entry.path
+            text = TextFile.read(path).text if path.is_file() else ""
+            old = read_base_file(root, base, entry.path) or ""
+            changed = text.replace("\r\n", "\n") != old
+            is_rc = path.suffix.lower() == ".rc"
+            texts[entry.path] = (
+                (text, "" if is_rc else mask_code(text), old) if changed else None
+            )
+        loaded = texts[entry.path]
+        if loaded is None:
+            continue
+
+        text, code, old = loaded
+        uses = [use for use in usage_keys(entry, text, code) if use[1] not in entry.keep]
+        if not uses:
+            changes[entry.identifier] = None
+            dropped.append(f"`{entry.path}` {entry.source!r} → {entry.translation!r}")
+            continue
+
+        grown = len(uses) > entry.expected
+        if not grown and not any(is_logic_usage(key) for _offset, key in uses):
+            if len(uses) < entry.expected:
+                changes[entry.identifier] = {"expected": len(uses), "keep": entry.keep}
+                fewer.append(f"`{entry.path}` {entry.source!r}: {entry.expected} → {len(uses)}")
+            continue
+
+        normalized = Translation(
+            entry.identifier, entry.path, entry.context.replace("\r\n", "\n"),
+            entry.source, entry.translation, entry.expected, entry.keep,
+        )
+        known = {key for _offset, key in usage_keys(normalized, old)} - set(entry.keep)
+        english = [
+            (offset, key)
+            for offset, key in uses
+            if key not in known
+            and (is_logic_usage(key) or (grown and not is_display_usage(key)))
+        ]
+        expected = len(uses) - len(english)
+        for offset, key in english:
+            kept.append(
+                f"`{entry.path}:{line_number(text, offset)}` {entry.source!r} ({key})"
+            )
+        if expected == 0:
+            changes[entry.identifier] = None
+            dropped.append(f"`{entry.path}` {entry.source!r} → {entry.translation!r}")
+            continue
+        if expected != entry.expected or english:
+            keep = tuple(dict.fromkeys([*entry.keep, *(key for _offset, key in english)]))
+            changes[entry.identifier] = {"expected": expected, "keep": keep}
+        if expected > entry.expected:
+            more.append(f"`{entry.path}` {entry.source!r}: {entry.expected} → {expected}")
+        elif expected < entry.expected:
+            fewer.append(f"`{entry.path}` {entry.source!r}: {entry.expected} → {expected}")
+
+    if len(dropped) > MAX_DROPPED_RULES:
+        raise LocalizationError(
+            f"{len(dropped)} rules no longer match anything (limit {MAX_DROPPED_RULES}); "
+            "upstream probably moved or renamed files, update the catalog by hand. First: "
+            + "; ".join(dropped[:5])
+        )
+
+    if changes:
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
+
+        def updated(items: list[dict], prefix: str) -> list[dict]:
+            output = []
+            for value in items:
+                change = changes.get(prefix + value["id"], value)
+                if change is None:
+                    continue
+                if change is not value:
+                    value = {k: v for k, v in value.items() if k not in {"expected", "keep"}}
+                    if change["expected"] > 1:
+                        value["expected"] = change["expected"]
+                    if change["keep"]:
+                        value["keep"] = list(change["keep"])
+                output.append(value)
+            return output
+
+        data["translations"] = updated(data["translations"], "")
+        groups = []
+        for group in data.get("groups", []):
+            items = updated(group["items"], f"{group['id']}.")
+            if items:
+                groups.append({**group, "items": items})
+        data["groups"] = groups
+        catalog_path.write_bytes(dump_catalog(data).encode("utf-8"))
+
+    report = []
+    for title, lines in (
+        ("同一句英文多用了几处，已照常替换为中文", more),
+        ("出现次数减少，已更新计数", fewer),
+        ("用途是程序判断或无法确定，保持英文，请人工确认", kept),
+        ("原文已被上游改掉，旧译文已移除，新文本暂为英文", dropped),
+    ):
+        if lines:
+            report += [f"#### {title}（{len(lines)}）", "", *(f"- {line}" for line in lines), ""]
+    text_report = "\n".join(report)
+    if report_path is not None:
+        report_path.write_text(text_report, encoding="utf-8")
+    elif text_report:
+        print(text_report)
+    print(
+        f"Reconciled {len(entries)} translations: more={len(more)}, fewer={len(fewer)}, "
+        f"kept={len(kept)}, dropped={len(dropped)}"
+    )
+
+
 def default_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("check", "apply", "revert", "audit"))
+    parser.add_argument("command", choices=("check", "apply", "revert", "audit", "reconcile"))
     parser.add_argument(
         "--root",
         type=Path,
@@ -835,6 +1162,17 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
             "(default: SystemInformer, plugins, and phlib)"
         ),
     )
+    parser.add_argument(
+        "--base",
+        default="HEAD",
+        help="commit the catalog matched, for the reconcile command (default: HEAD)",
+    )
+    parser.add_argument(
+        "--report",
+        type=Path,
+        default=None,
+        help="write the reconcile details to this Markdown file instead of the console",
+    )
     return parser.parse_args(argv)
 
 
@@ -853,6 +1191,8 @@ def main(argv: list[str] | None = None) -> int:
             check(root, entries, args.state)
         elif args.command == "audit":
             audit(root, entries, args.audit_paths)
+        elif args.command == "reconcile":
+            reconcile(root, catalog_path, entries, args.base, args.report)
         else:
             transform(root, entries, args.command)
     except LocalizationError as exc:

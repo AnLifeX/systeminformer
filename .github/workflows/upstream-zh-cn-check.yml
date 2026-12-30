@@ -5,8 +5,11 @@ name: 'zh-CN upstream sync'
 # 2. merge: merge the newest upstream commit that passed upstream's own msbuild CI into `zh-CN`,
 #           run the full localization checks and push. Upstream master does not always compile.
 #           The push triggers `zh-CN build`; the merge commit carries `[release]` so a new
-#           localized release is published. Conflicts or localization drift fail this job only:
-#           `zh-CN` is left untouched and the next scheduled run retries.
+#           localized release is published. Edited upstream text does not block the merge: the
+#           catalog is reconciled in the merge commit, and text without a translation stays in
+#           English and is listed in the run summary. Conflicts, and drift too large to be
+#           ordinary text edits, fail this job only: `zh-CN` is left untouched and the next
+#           scheduled run retries.
 #
 # Pushing upstream history includes upstream changes to .github/workflows, which GITHUB_TOKEN is
 # not allowed to push, and pushes made with GITHUB_TOKEN never trigger other workflows. Both jobs
@@ -159,6 +162,15 @@ jobs:
             exit 1
           fi
 
+          # The catalog matched HEAD exactly; adapt it to the text upstream changed.
+          report="$RUNNER_TEMP/reconcile.md"
+          python tools/localization/localize.py reconcile --base HEAD --report "$report"
+          git add tools/localization/zh-CN.json
+          if [[ -s "$report" ]]; then
+            echo '::warning::Upstream changed translated text; see the run summary.'
+            { echo '### 译文表已随上游自动调整'; echo; cat "$report"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
           message_args=(-m "Merge upstream ${UPSTREAM_SHA:0:9} into zh-CN" -m "Upstream: winsiderss/systeminformer@$UPSTREAM_SHA ($new_commits new commits)")
           if [[ "$RELEASE" == 'true' ]]; then
             message_args+=(-m '[release]')
@@ -184,7 +196,9 @@ jobs:
             echo "::warning::$summary (new upstream UI text stays in English until translated)"
             {
               echo
-              echo "Untranslated upstream UI text: ${BASH_REMATCH[1]} strings. Run \`localize.py audit\` locally to list them."
+              echo "### 暂为英文的界面文本（${BASH_REMATCH[1]} 处）"
+              echo
+              printf '%s\n' "$audit" | sed '$d' | sed 's/^/- /'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
