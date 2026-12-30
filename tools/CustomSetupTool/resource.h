@@ -30,6 +30,8 @@
 #define IDC_STARTMENUFOLDERLIST         1013
 #define IDC_NOSTARTMENUSHORTCUTS        1014
 #define IDC_DESKTOPSHORTCUT             1015
+#define IDC_INSTALLPATH                 1016
+#define IDC_OPENLOG                     1017
 
 // Next default values for new objects
 // 
@@ -38,7 +40,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        114
 #define _APS_NEXT_COMMAND_VALUE         40002
-#define _APS_NEXT_CONTROL_VALUE         1016
+#define _APS_NEXT_CONTROL_VALUE         1018
 #define _APS_NEXT_SYMED_VALUE           105
 #endif
 #endif

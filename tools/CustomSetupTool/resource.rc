@@ -123,6 +123,7 @@ BEGIN
     LTEXT           "Setup was unable to complete the operation.",IDC_STATIC,148,55,240,14
     LTEXT           "",IDC_STATUS,148,78,240,42
     LTEXT           "Click Retry to try again, or Cancel to exit Setup.",IDC_STATIC,148,130,240,14
+    PUSHBUTTON      "Open log",IDC_OPENLOG,148,152,64,14
 END
 
 IDD_UNINSTALL DIALOGEX 0, 0, 408, 234
@@ -134,7 +135,8 @@ BEGIN
     LTEXT           "Setup is ready to remove System Informer from your computer.",IDC_SUBTITLE,25,11,338,10
     ICON            IDI_ICON,IDC_PAGEICON,378,0,20,20
     LTEXT           "Click Uninstall to continue with the uninstallation, or click Back if you want to review or change any settings.",IDC_STATIC,25,40,358,18
-    CONTROL         "Remove application settings",IDC_REMOVESETTINGS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,25,70,358,12
+    LTEXT           "",IDC_INSTALLPATH,25,66,358,10,SS_NOPREFIX | SS_PATHELLIPSIS
+    CONTROL         "Remove application settings",IDC_REMOVESETTINGS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,25,86,358,12
 END
 
 IDD_UPDATE DIALOGEX 0, 0, 408, 234

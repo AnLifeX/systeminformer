@@ -26,12 +26,15 @@
 
 EXTERN_C_START
 
+#include "../../tools/CustomSetupTool/updatelog.h"
+
 #define UPDATE_MENUITEM_UPDATE  1001
 #define UPDATE_MENUITEM_SWITCH  1002
 #define UPDATE_SWITCH_RELEASE   1003
 #define UPDATE_SWITCH_PREVIEW   1004
 #define UPDATE_SWITCH_CANARY    1005
 #define UPDATE_SWITCH_DEVELOPER 1006
+#define UPDATER_LOG_NAME L"Updater"
 #define UPDATE_RELEASES_URL L"https://github.com/AnLifeX/systeminformer/releases/latest"
 
 #define PH_SHOWDIALOG  (WM_APP + 501)
@@ -112,6 +115,7 @@ typedef struct _PH_UPDATER_CONTEXT
             ULONG ProgressTimer : 1;
             ULONG PortableMode : 1;
             ULONG ToastMode : 1;
+            ULONG LocalFileError : 1; // the installer could not be saved or read
         };
     };
     BOOLEAN ProgressFinalizing;
@@ -281,6 +285,10 @@ NTSTATUS UpdateShellExecute(
     );
 
 BOOLEAN UpdateCheckDirectoryElevationRequired(
+    VOID
+    );
+
+BOOLEAN UpdaterIsPortableBuild(
     VOID
     );
 

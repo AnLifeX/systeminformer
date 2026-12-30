@@ -609,6 +609,23 @@ INT WINAPI wWinMain(
     }
 
     SetupParseCommandLine(context);
+
+    if (context->SetupMode == SetupCommandUninstall)
+        SetupInitializeUninstallPath(context);
+
+    UpdateLogWrite(
+        L"Setup",
+        L"Setup %lu.%lu.%lu.%lu: mode %lu, silent %lu, administrator %u, directory %s",
+        PHAPP_VERSION_MAJOR,
+        PHAPP_VERSION_MINOR,
+        PHAPP_VERSION_BUILD,
+        PHAPP_VERSION_REVISION,
+        (ULONG)context->SetupMode,
+        (ULONG)context->Silent,
+        !!PhGetOwnTokenAttributes().Elevated,
+        PhGetStringOrEmpty(context->SetupInstallPath)
+        );
+
     SetupInitializeShortcutOptions(context);
     
     if (!context->Silent && context->SetupMode == SetupCommandUpdate && !PhGetOwnTokenAttributes().Elevated)

@@ -38,6 +38,7 @@
 #include <uxtheme.h>
 
 #include "resource.h"
+#include "updatelog.h"
 #include "..\..\SystemInformer\include\phappres.h"
 
 #define SETUP_SHOWDIALOG (WM_APP + 1)
@@ -91,7 +92,10 @@ typedef struct _PH_SETUP_CONTEXT
             ULONG SetupCreateDesktopShortcut : 1;
             ULONG SetupShortcutOptionsInitialized : 1;
             ULONG SetupDeferFinalize : 1; // keep the staged files' .bak backups until the caller finalizes/rolls back
-            ULONG Spare : 20;
+            ULONG SetupUninstallFilesOnly : 1; // another installation is registered; leave its Windows integration alone
+            ULONG SetupKeptFiles : 1; // the install directory contains other files and was not removed
+            ULONG SetupNotFound : 1; // there was nothing to uninstall
+            ULONG Spare : 17;
         };
     };
 
@@ -217,7 +221,7 @@ NTSTATUS SetupCreateUninstallKey(
     );
 
 VOID SetupDeleteUninstallKey(
-    VOID
+    _In_ BOOLEAN KeepCurrentChannel
     );
 
 VOID SetupCreateWindowsOptions(
@@ -453,6 +457,30 @@ NTSTATUS CALLBACK SetupUpdateBuild(
     );
 
 // uninstall.c
+
+VOID SetupInitializeUninstallPath(
+    _Inout_ PPH_SETUP_CONTEXT Context
+    );
+
+BOOLEAN SetupMoveFileAside(
+    _In_ PPH_STRING FileName
+    );
+
+VOID SetupDeleteMisplacedFiles(
+    _Inout_ PPH_SETUP_CONTEXT Context
+    );
+
+BOOLEAN SetupIsInstalledFileName(
+    _In_ PCPH_STRINGREF FileName
+    );
+
+BOOLEAN SetupIsDedicatedDirectory(
+    _In_ PPH_STRING DirectoryPath
+    );
+
+BOOLEAN SetupDirectoryContainsInstall(
+    _In_ PPH_STRING DirectoryPath
+    );
 
 _Function_class_(USER_THREAD_START_ROUTINE)
 NTSTATUS CALLBACK SetupUninstallBuild(

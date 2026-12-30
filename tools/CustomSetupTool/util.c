@@ -205,16 +205,21 @@ VOID SetupInitializeShortcutOptions(
 
 /**
  * Deletes the uninstall keys for System Informer.
+ *
+ * \param KeepCurrentChannel TRUE to only delete the keys of the other release channels.
  */
 VOID SetupDeleteUninstallKey(
-    VOID
+    _In_ BOOLEAN KeepCurrentChannel
     )
 {
     for (ULONG i = 0; i < RTL_NUMBER_OF(UninstallKeyNames); i++)
     {
         HANDLE keyHandle;
 
-        if (i != PH_RELEASE_CHANNEL_ID && NT_SUCCESS(PhOpenKey(
+        if (KeepCurrentChannel && i == PH_RELEASE_CHANNEL_ID)
+            continue;
+
+        if (NT_SUCCESS(PhOpenKey(
             &keyHandle,
             DELETE | KEY_WOW64_64KEY,
             PH_KEY_LOCAL_MACHINE,
@@ -244,7 +249,7 @@ NTSTATUS SetupCreateUninstallKey(
     PPH_STRING applicationPath;
     PPH_STRING applicationNtPath;
 
-    SetupDeleteUninstallKey();
+    SetupDeleteUninstallKey(TRUE);
 
     applicationPath = SetupCreateFullPath(Context->SetupInstallPath, L"\\SystemInformer.exe");
 
@@ -492,40 +497,20 @@ NTSTATUS SetupCreateUninstallFile(
     if (!NT_SUCCESS(status = PhGetProcessImageFileNameWin32(NtCurrentProcess(), &currentFilePath)))
         return status;
 
-    // Check if the current image is running from the installation folder.
-
-    if (PhStartsWithStringRef2(
-        &currentFilePath->sr,
-        PhGetString(Context->SetupInstallPath),
-        TRUE
-        ))
-    {
-        return STATUS_SUCCESS;
-    }
-
-    // Move the outdated setup.exe into the trash (temp) folder.
-
     uninstallFilePath = SetupCreateFullPath(Context->SetupInstallPath, L"\\systeminformer-setup.exe");
 
     if (PhIsNullOrEmptyString(uninstallFilePath))
         return STATUS_NO_MEMORY;
 
-    if (PhDoesFileExistWin32(PhGetString(uninstallFilePath)))
-    {
-        PPH_STRING tempFileName = PhGetTemporaryDirectoryRandomAlphaFileName();
+    // Check if the current image is the installed uninstaller.
+    // N.B. Compare the whole path: "D:\Apps\systeminformer-build-setup.exe" starts with "D:\Apps\SystemInformer".
 
-        if (!NT_SUCCESS(status = PhMoveFileWin32(
-            PhGetString(uninstallFilePath),
-            PhGetString(tempFileName),
-            FALSE
-            )))
-        {
-            PhDereferenceObject(tempFileName);
-            return status;
-        }
+    if (PhEqualString(currentFilePath, uninstallFilePath, TRUE))
+        return STATUS_SUCCESS;
 
-        PhDereferenceObject(tempFileName);
-    }
+    // Remove the outdated setup.exe.
+
+    SetupDeleteUninstallFile(Context);
 
     // Copy the latest setup.exe to the installation folder, so that:
     // 1. The setup program doesn't disappear for user.
@@ -556,17 +541,11 @@ VOID SetupDeleteUninstallFile(
 
     uninstallFilePath = SetupCreateFullPath(Context->SetupInstallPath, L"\\systeminformer-setup.exe");
 
-    if (PhDoesFileExistWin32(PhGetString(uninstallFilePath)))
+    if (PhDoesFileExistWin32(PhGetString(uninstallFilePath)) &&
+        !NT_SUCCESS(PhDeleteFileWin32(PhGetString(uninstallFilePath))))
     {
-        PPH_STRING tempFileName = PhGetTemporaryDirectoryRandomAlphaFileName();
-
-        PhMoveFileWin32(
-            PhGetString(uninstallFilePath),
-            PhGetString(tempFileName),
-            FALSE
-            );
-
-        PhDereferenceObject(tempFileName);
+        if (!SetupMoveFileAside(uninstallFilePath))
+            Context->NeedsReboot = TRUE;
     }
 
     PhDereferenceObject(uninstallFilePath);
@@ -2376,6 +2355,10 @@ static BOOLEAN CALLBACK SetupCheckDirectoryCallback(
     if (PhEqualStringRef2(&baseName, L".", TRUE) || PhEqualStringRef2(&baseName, L"..", TRUE))
         return TRUE;
 
+    // Don't terminate other applications in the same directory.
+    if (!SetupIsInstalledFileName(&baseName))
+        return TRUE;
+
     status = PhOpenFile(
         &fileHandle,
         &baseName,
@@ -2500,17 +2483,20 @@ NTSTATUS SetupShutdownApplication(
     NTSTATUS status;
     HANDLE directoryHandle;
 
-    PhEnumDirectoryObjects(
-        PhGetNamespaceHandle(),
-        PhpPreviousInstancesCallback,
-        NULL
-        );
+    if (!Context->SetupUninstallFilesOnly)
+    {
+        PhEnumDirectoryObjects(
+            PhGetNamespaceHandle(),
+            PhpPreviousInstancesCallback,
+            NULL
+            );
 
-    PhEnumDirectoryObjects(
-        PhGetNamespaceHandle2(),
-        PhpPreviousInstancesCallback,
-        NULL
-        );
+        PhEnumDirectoryObjects(
+            PhGetNamespaceHandle2(),
+            PhpPreviousInstancesCallback,
+            NULL
+            );
+    }
 
     status = PhCreateFileWin32(
         &directoryHandle,

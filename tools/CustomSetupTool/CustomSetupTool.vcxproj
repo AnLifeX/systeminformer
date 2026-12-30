@@ -204,10 +204,12 @@
         <ClCompile Include="util.c" />
         <ClCompile Include="uninstall.c" />
         <ClCompile Include="update.c" />
+        <ClCompile Include="updatelog.c" />
         <ClCompile Include="wizard.c" />
     </ItemGroup>
     <ItemGroup>
         <ClInclude Include="setup.h" />
+        <ClInclude Include="updatelog.h" />
         <ClInclude Include="resource.h" />
     </ItemGroup>
     <ItemGroup>

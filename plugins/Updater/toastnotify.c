@@ -152,6 +152,8 @@ NTSTATUS UpdateInstallerDownloadThreadStage1(
     RtlZeroMemory(&result, sizeof(result));
     downloadMethod = PhGetIntegerSetting(SETTING_NAME_DOWNLOAD_METHOD);
 
+    UpdateLogWrite(UPDATER_LOG_NAME, L"Downloading %s, method %lu", PhGetStringOrEmpty(context->SetupFileDownloadUrl), downloadMethod);
+
     switch (downloadMethod)
     {
     case UpdateDownloadMethodAutomatic:
@@ -194,6 +196,20 @@ NTSTATUS UpdateInstallerDownloadThreadStage1(
     }
 
     context->UpdateStatus = status;
+
+    UpdateLogWriteStatus(UPDATER_LOG_NAME, L"Download and verify", status);
+
+    if (!NT_SUCCESS(status))
+    {
+        UpdateLogWrite(
+            UPDATER_LOG_NAME,
+            L"Hash valid %u, signature valid %u, local file error %lu",
+            result.HashSuccess,
+            result.SignatureSuccess,
+            context->LocalFileError
+            );
+    }
+
     UpdatePostDownloadResult(context, &result);
 
     PhDereferenceObject(context);
@@ -289,6 +305,8 @@ NTSTATUS UpdateInitializeWinHttpDownloadStage3(
         PhDeleteCacheFile(Context->SetupFilePath, FALSE);
         PhClearReference(&Context->SetupFilePath);
     }
+
+    Context->LocalFileError = FALSE;
 
     InterlockedExchange64(&Context->ProgressTotal, 0);
     InterlockedExchange64(&Context->ProgressDownloaded, 0);
@@ -420,6 +438,8 @@ NTSTATUS NTAPI UpdateWinHttpTransferCallbackStage5(
                 allocationSize.QuadPart = Parameter->TotalLength;
             }
 
+            UpdateLogWrite(UPDATER_LOG_NAME, L"Saving %I64u bytes to %s", Parameter->TotalLength, PhGetStringOrEmpty(updater->SetupFilePath));
+
             status = PhCreateFileWin32Ex(
                 &downloadContext->FileHandle,
                 PhGetString(updater->SetupFilePath),
@@ -433,7 +453,10 @@ NTSTATUS NTAPI UpdateWinHttpTransferCallbackStage5(
                 );
 
             if (!NT_SUCCESS(status))
+            {
+                updater->LocalFileError = TRUE;
                 return status;
+            }
 
             return UpdaterInitializeHashForContext(&downloadContext->HashContext, updater);
         }
@@ -460,7 +483,10 @@ NTSTATUS NTAPI UpdateWinHttpTransferCallbackStage5(
                 );
 
             if (!NT_SUCCESS(status))
+            {
+                updater->LocalFileError = TRUE;
                 return status;
+            }
 
             if (bytesWritten != Parameter->BufferLength)
                 return STATUS_DATA_CHECKSUM_ERROR;
@@ -556,7 +582,10 @@ EXTERN_C NTSTATUS UpdateVerifyCacheFileSignature(
         );
 
     if (!NT_SUCCESS(status))
+    {
+        Context->LocalFileError = TRUE;
         goto CleanupExit;
+    }
 
     status = UpdaterInitializeHashForContext(&hashContext, Context);
 
@@ -593,7 +622,10 @@ EXTERN_C NTSTATUS UpdateVerifyCacheFileSignature(
             );
 
         if (!NT_SUCCESS(status))
+        {
+            Context->LocalFileError = TRUE;
             break;
+        }
 
         status = UpdaterHashDataForContext(hashContext, buffer, (ULONG)iosb.Information);
         bytesRemaining -= (ULONG)iosb.Information;
@@ -706,6 +738,8 @@ VOID UpdateSetDialogStatusText(
     _In_ PCWSTR MainInstruction
     )
 {
+    UpdateLogWrite(UPDATER_LOG_NAME, L"%s", MainInstruction);
+
     if (Context->DialogHandle)
         SendMessage(Context->DialogHandle, TDM_UPDATE_ELEMENT_TEXT, TDE_MAIN_INSTRUCTION, (LPARAM)MainInstruction);
     else if (Context->ToastMode)

@@ -29,6 +29,8 @@ NTSTATUS CALLBACK SetupUpdateBuild(
     context->SetupProgressActive = TRUE;
     context->LastStatus = STATUS_SUCCESS; // clear any error from a previous attempt (Retry)
 
+    UpdateLogWrite(L"Setup", L"Install directory: %s", PhGetString(context->SetupInstallPath));
+
 #if !defined(PH_BUILD_API)
     SetupSetProgressText(context, L"Downloading update...", NULL);
 
@@ -179,6 +181,7 @@ NTSTATUS CALLBACK SetupUpdateBuild(
     //
 
     SetupFinalizeStagedFiles(context);
+    SetupDeleteMisplacedFiles(context);
     SetupDeleteUpdateLock(context);
 
     //
@@ -193,6 +196,7 @@ NTSTATUS CALLBACK SetupUpdateBuild(
     return STATUS_SUCCESS;
 
 CleanupExit:
+    UpdateLogWriteStatus(L"Setup", L"Update", context->LastStatus);
 
     //
     // Restore the previous version. The lock is removed only after the rollback.

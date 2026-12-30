@@ -84,7 +84,7 @@ PPH_UPDATER_CONTEXT CreateUpdateContext(
     context->StartupCheck = StartupCheck;
     context->Cleanup = TRUE;
     context->WindowDpi = USER_DEFAULT_SCREEN_DPI;
-    context->PortableMode = !!SystemInformer_IsPortableMode();
+    context->PortableMode = !!UpdaterIsPortableBuild();
     context->Channel = PhGetBuildReleaseChannel();
     context->CryptoBackend = UpdaterCryptoBackendSymCrypt;
 
@@ -345,6 +345,7 @@ BOOLEAN QueryUpdateData(
 {
     NTSTATUS status;
     BOOLEAN success = FALSE;
+    PCWSTR step;
     PPH_HTTP_CONTEXT httpContext = NULL;
     PPH_BYTES jsonString = NULL;
     PVOID jsonObject;
@@ -354,11 +355,25 @@ BOOLEAN QueryUpdateData(
     ULONG buildVersion;
     ULONG revisionVersion;
 
+    PhGetBuildVersionNumbers(&majorVersion, &minorVersion, &buildVersion, &revisionVersion);
+    UpdateLogWrite(
+        UPDATER_LOG_NAME,
+        L"Checking for updates: version %lu.%lu.%lu.%lu, portable %lu, server %s",
+        majorVersion,
+        minorVersion,
+        buildVersion,
+        revisionVersion,
+        Context->PortableMode,
+        ServerName
+        );
+
+    step = L"Initialize connection";
     status = PhHttpInitialize(&httpContext);
 
     if (!NT_SUCCESS(status))
         goto CleanupExit;
 
+    step = L"Connect";
     status = PhHttpConnect(httpContext, ServerName, Port);
 
     if (!NT_SUCCESS(status))
@@ -411,14 +426,19 @@ BOOLEAN QueryUpdateData(
         }
     }
 
+    step = L"Send request";
     if (!NT_SUCCESS(status = PhHttpSendRequest(httpContext, PH_HTTP_NO_ADDITIONAL_HEADERS, 0, PH_HTTP_NO_REQUEST_DATA, 0, 0)))
         goto CleanupExit;
+    step = L"Receive response";
     if (!NT_SUCCESS(status = PhHttpReceiveResponse(httpContext)))
         goto CleanupExit;
+    step = L"Response status";
     if (!NT_SUCCESS(status = PhHttpQueryResponseStatus(httpContext)))
         goto CleanupExit;
+    step = L"Download update information";
     if (!NT_SUCCESS(status = PhHttpDownloadString(httpContext, FALSE, &jsonString)))
         goto CleanupExit;
+    step = L"Read update information";
     if (!NT_SUCCESS(status = PhCreateJsonParserEx(&jsonObject, jsonString, FALSE)))
         goto CleanupExit;
 
@@ -431,6 +451,8 @@ BOOLEAN QueryUpdateData(
     Context->SetupFileSignature = PhGetJsonValueAsString(jsonObject, "setup_sig");
 
     PhFreeJsonObject(jsonObject);
+
+    status = STATUS_DATA_ERROR;
 
     if (PhIsNullOrEmptyString(Context->Version))
         goto CleanupExit;
@@ -461,7 +483,10 @@ BOOLEAN QueryUpdateData(
     Context->LatestVersion = ParseVersionString(Context->Version);
 #endif
 
+    status = STATUS_SUCCESS;
     success = TRUE;
+
+    UpdateLogWrite(UPDATER_LOG_NAME, L"Latest version: %s", PhGetString(Context->Version));
 
     if (PhGetIntegerSetting(SETTING_NAME_UPDATE_MODE))
     {
@@ -477,7 +502,10 @@ CleanupExit:
 
     // Keep the reason so the error page can show it.
     if (!success)
+    {
         Context->UpdateStatus = status;
+        UpdateLogWriteStatus(UPDATER_LOG_NAME, step, status);
+    }
 
     if (httpContext)
         PhHttpDestroy(httpContext);
@@ -540,7 +568,7 @@ NTSTATUS UpdateCheckSilentThread(
 
     //PhDelayExecution(5 * 1000);
 
-    PhClearCacheDirectory(!!context->PortableMode);
+    PhClearCacheDirectory(!!SystemInformer_IsPortableMode());
 
     //
     // Query latest update information from the server.
@@ -718,7 +746,7 @@ PPH_STRING UpdateParseDownloadFileName(
         return NULL;
     }
 
-    localFileName = PhCreateCacheFile(!!Context->PortableMode, downloadFileName, FALSE);
+    localFileName = PhCreateCacheFile(!!SystemInformer_IsPortableMode(), downloadFileName, FALSE);
     PhDereferenceObject(downloadFileName);
 
     return localFileName;

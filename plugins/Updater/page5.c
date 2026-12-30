@@ -80,7 +80,12 @@ HRESULT CALLBACK FinalTaskDialogCallbackProc(
         break;
     case TDN_HYPERLINK_CLICKED:
         {
-            TaskDialogLinkClicked(context);
+            if (PhEqualStringZ((PCWSTR)lParam, L"releases", FALSE))
+                PhShellExecute(WindowHandle, UPDATE_RELEASES_URL, NULL);
+            else if (PhEqualStringZ((PCWSTR)lParam, L"log", FALSE))
+                UpdateLogOpen(WindowHandle);
+            else
+                TaskDialogLinkClicked(context);
             return S_FALSE;
         }
         break;
@@ -278,12 +283,14 @@ VOID ShowUpdateFailedDialog(
     RtlZeroMemory(&config, sizeof(TASKDIALOGCONFIG));
     config.cbSize = sizeof(TASKDIALOGCONFIG);
     //config.pszMainIcon = MAKEINTRESOURCE(65529);
-    config.dwFlags = TDF_USE_HICON_MAIN | TDF_ALLOW_DIALOG_CANCELLATION | TDF_CAN_BE_MINIMIZED;
+    config.dwFlags = TDF_USE_HICON_MAIN | TDF_ALLOW_DIALOG_CANCELLATION | TDF_CAN_BE_MINIMIZED | TDF_ENABLE_HYPERLINKS;
     config.dwCommonButtons = TDCBF_CLOSE_BUTTON | TDCBF_RETRY_BUTTON;
     config.hMainIcon = PhGetApplicationIcon(FALSE, Context->WindowDpi);
 
     config.pszWindowTitle = L"System Informer - Updater";
-    if (Context->SwitchingChannel)
+    if (!Context->HaveData)
+        config.pszMainInstruction = L"Error checking for updates.";
+    else if (Context->SwitchingChannel)
         config.pszMainInstruction = L"Error downloading the channel.";
     else
         config.pszMainInstruction = L"Error downloading the update.";
@@ -315,7 +322,7 @@ VOID ShowUpdateFailedDialog(
             }
             else if (errorMessage = PhGetStatusMessage(Context->UpdateStatus, 0))
             {
-                config.pszContent = PhaFormatString(L"[%lu] %s", Context->UpdateStatus, errorMessage->Buffer)->Buffer;
+                config.pszContent = PhaFormatString(L"[%#lx] %s", Context->UpdateStatus, errorMessage->Buffer)->Buffer;
                 PhDereferenceObject(errorMessage);
             }
             else
@@ -333,6 +340,21 @@ VOID ShowUpdateFailedDialog(
             else
                 config.pszContent = L"Click Retry to download the update again.";
         }
+    }
+
+    if (Context->LocalFileError)
+    {
+        config.pszContent = PhaFormatString(
+            L"%s\r\n\r\nThe download could not be saved to this computer. It may have been blocked by security software.\r\n\r\n<A HREF=\"releases\">Download manually</A>    <A HREF=\"log\">Open log</A>",
+            config.pszContent
+            )->Buffer;
+    }
+    else
+    {
+        config.pszContent = PhaFormatString(
+            L"%s\r\n\r\n<A HREF=\"releases\">Download manually</A>    <A HREF=\"log\">Open log</A>",
+            config.pszContent
+            )->Buffer;
     }
 
     config.cxWidth = 200;

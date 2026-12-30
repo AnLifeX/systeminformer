@@ -60,6 +60,8 @@ NTSTATUS UpdateShellExecute(
 
     PhDereferenceObject(parameters);
 
+    UpdateLogWriteStatus(UPDATER_LOG_NAME, L"Start setup", status);
+
     if (Context->SetupFileHandle)
     {
         NtClose(Context->SetupFileHandle);
@@ -124,6 +126,81 @@ BOOLEAN UpdateCheckDirectoryElevationRequired(
 
     PhDereferenceObject(fileName);
     return TRUE;
+}
+
+/**
+ * Determines whether System Informer was extracted from the portable archive.
+ *
+ * Portable mode depends on the settings file, which doesn't exist when the archive was extracted
+ * without one. Updating such a directory with setup would turn it into an installation.
+ *
+ * \return TRUE if the application directory was not created by setup, FALSE otherwise.
+ */
+BOOLEAN UpdaterIsPortableBuild(
+    VOID
+    )
+{
+    static CONST PH_STRINGREF setupFileName = PH_STRINGREF_INIT(L"systeminformer-setup.exe");
+    static CONST PH_STRINGREF uninstallKeyNames[] =
+    {
+        PH_STRINGREF_INIT(L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SystemInformer"),
+        PH_STRINGREF_INIT(L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SystemInformer-Preview"),
+        PH_STRINGREF_INIT(L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SystemInformer-Canary"),
+        PH_STRINGREF_INIT(L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SystemInformer-Developer"),
+    };
+    BOOLEAN installed = FALSE;
+    PPH_STRING applicationDirectory;
+    PPH_STRING fileName;
+
+    if (SystemInformer_IsPortableMode())
+        return TRUE;
+
+    if (fileName = PhGetApplicationDirectoryFileName(&setupFileName, FALSE))
+    {
+        installed = PhDoesFileExistWin32(PhGetString(fileName));
+        PhDereferenceObject(fileName);
+    }
+
+    if (installed)
+        return FALSE;
+
+    if (!(applicationDirectory = PhGetApplicationDirectoryWin32()))
+        return FALSE;
+
+    for (ULONG i = 0; i < RTL_NUMBER_OF(uninstallKeyNames) && !installed; i++)
+    {
+        HANDLE keyHandle;
+        PPH_STRING installLocation;
+
+        if (!NT_SUCCESS(PhOpenKey(
+            &keyHandle,
+            KEY_READ | KEY_WOW64_64KEY,
+            PH_KEY_LOCAL_MACHINE,
+            &uninstallKeyNames[i],
+            0
+            )))
+        {
+            continue;
+        }
+
+        if (installLocation = PhQueryRegistryStringZ(keyHandle, L"InstallLocation"))
+        {
+            PH_STRINGREF installPath = installLocation->sr;
+            PH_STRINGREF applicationPath = applicationDirectory->sr;
+
+            PhTrimStringRef(&installPath, &PhNtPathSeparatorString, PH_TRIM_END_ONLY);
+            PhTrimStringRef(&applicationPath, &PhNtPathSeparatorString, PH_TRIM_END_ONLY);
+
+            installed = PhEqualStringRef(&installPath, &applicationPath, TRUE);
+            PhDereferenceObject(installLocation);
+        }
+
+        NtClose(keyHandle);
+    }
+
+    PhDereferenceObject(applicationDirectory);
+
+    return !installed;
 }
 
 /**

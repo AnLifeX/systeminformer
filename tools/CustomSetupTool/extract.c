@@ -42,6 +42,9 @@ VOID SetupSetProgressText(
 {
     HWND statusHandle;
 
+    if (MainInstruction)
+        UpdateLogWrite(L"Setup", L"%s", MainInstruction);
+
     if (!Context->DialogHandle)
         return;
 
@@ -210,6 +213,9 @@ static BOOLEAN SetupStageFilesCallback(
         }
     }
 
+    if (!NT_SUCCESS(context->Status))
+        UpdateLogWriteStatus(L"Setup", PhGetString(finalName), context->Status);
+
     PhDereferenceObject(finalName);
     PhDereferenceObject(stagedName);
     PhDereferenceObject(relativeName);
@@ -248,6 +254,7 @@ NTSTATUS SetupExtractBuildCommitFiles(
 
         if (!NT_SUCCESS(status = SetupCommitFile(Context, file)))
         {
+            UpdateLogWriteStatus(L"Setup", PhGetString(file), status);
             if (baseName) PhDereferenceObject(baseName);
             return status;
         }

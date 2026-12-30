@@ -39,6 +39,8 @@ NTSTATUS CALLBACK SetupProgressThread(
 
     context->SetupProgressActive = TRUE;
 
+    UpdateLogWrite(L"Setup", L"Install directory: %s", PhGetString(context->SetupInstallPath));
+
     //
     // Roll back an interrupted update before touching the install directory.
     //
@@ -239,6 +241,7 @@ NTSTATUS CALLBACK SetupProgressThread(
 #endif
 
     SetupFinalizeStagedFiles(context);
+    SetupDeleteMisplacedFiles(context);
 
     SetupSetProgressText(context, L"Installation complete.", NULL);
     SetupSetProgressValue(context, 100);
@@ -248,6 +251,7 @@ NTSTATUS CALLBACK SetupProgressThread(
     return STATUS_SUCCESS;
 
 CleanupExit:
+    UpdateLogWriteStatus(L"Setup", L"Install", context->LastStatus);
     SetupRollbackStagedFiles(context);
 
     SetupSetProgressText(context, L"Installation failed.", NULL);

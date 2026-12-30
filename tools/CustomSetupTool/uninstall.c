@@ -11,6 +11,393 @@
 
 #include "setup.h"
 
+// Marks files that are in use and were renamed inside the install directory.
+#define SETUP_ASIDE_EXTENSION L".si-old"
+
+/**
+ * The files installed by setup, including the files of previous versions.
+ *
+ * N.B. This list is only used when the install directory also contains files that were not
+ * installed by setup, in which case the directory can't be deleted as a whole.
+ */
+static CONST PCWSTR SetupInstalledFiles[] =
+{
+    L"CHANGELOG.txt",
+    L"COPYRIGHT.txt",
+    L"LICENSE.txt",
+    L"README.txt",
+    L"ksi.dll",
+    L"ksi.dll-old",
+    L"ksi.pdb",
+    L"ksidyn.bin",
+    L"ksidyn.sig",
+    L"peview.exe",
+    L"peview.pdb",
+    L"peview.sig",
+    L"simcp.exe",
+    L"simcp.pdb",
+    L"SystemInformer.exe",
+    L"SystemInformer.pdb",
+    L"SystemInformer.sig",
+    L"SystemInformer.sys",
+    L"systeminformer-setup.exe",
+    L"update.lock",
+    L"plugins\\AgentTools.dll",
+    L"plugins\\DotNetTools.dll",
+    L"plugins\\DotNetTools.sig",
+    L"plugins\\ExtendedNotifications.dll",
+    L"plugins\\ExtendedServices.dll",
+    L"plugins\\ExtendedTools.dll",
+    L"plugins\\ExtendedTools.sig",
+    L"plugins\\HardwareDevices.dll",
+    L"plugins\\NetworkTools.dll",
+    L"plugins\\OnlineChecks.dll",
+    L"plugins\\ToolStatus.dll",
+    L"plugins\\Updater.dll",
+    L"plugins\\UserNotes.dll",
+    L"plugins\\WindowExplorer.dll",
+    L"Resources\\CapsList.txt",
+    L"Resources\\EtwGuids.txt",
+    L"Resources\\icon.png",
+    L"Resources\\PoolTag.txt",
+    L"Resources\\settings.schema.json",
+    L"x86\\SystemInformer.exe",
+    L"x86\\plugins\\DotNetTools.dll",
+    L"x86\\plugins\\ExtendedTools.dll",
+};
+
+/**
+ * The directories created by setup. Children are listed before their parent.
+ */
+static CONST PCWSTR SetupInstalledDirectories[] =
+{
+    L"x86\\plugins",
+    L"x86",
+    L"plugins",
+    L"Resources",
+};
+
+/**
+ * Moves a file that is in use out of the way so that its directory and name can be reused, and
+ * removes it at the next reboot.
+ *
+ * The file is moved into the temporary directory. When that is on another volume the file is
+ * renamed instead: scheduling the original name for deletion would remove the new file when
+ * System Informer is installed again before the reboot.
+ *
+ * \param FileName The file name.
+ * \return TRUE if the file left its directory, otherwise FALSE.
+ */
+BOOLEAN SetupMoveFileAside(
+    _In_ PPH_STRING FileName
+    )
+{
+    PPH_STRING newFileName;
+    WCHAR randomString[9] = L"";
+
+    newFileName = PhGetTemporaryDirectoryRandomAlphaFileName();
+
+    // N.B. PhMoveFileWin32 copies the file and keeps the original when the volumes differ.
+    if (newFileName && MoveFileEx(PhGetString(FileName), PhGetString(newFileName), MOVEFILE_REPLACE_EXISTING))
+    {
+        UpdateLogWrite(L"Setup", L"In use, moved to %s: %s", PhGetString(newFileName), PhGetString(FileName));
+        MoveFileEx(PhGetString(newFileName), NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
+        PhDereferenceObject(newFileName);
+        return TRUE;
+    }
+
+    PhClearReference(&newFileName);
+
+    UpdateLogWrite(L"Setup", L"In use, deleted at the next restart: %s", PhGetString(FileName));
+
+    PhGenerateRandomAlphaString(randomString, RTL_NUMBER_OF(randomString));
+    newFileName = PhConcatStrings(4, PhGetString(FileName), L".", randomString, SETUP_ASIDE_EXTENSION);
+
+    if (MoveFileEx(PhGetString(FileName), PhGetString(newFileName), 0))
+        MoveFileEx(PhGetString(newFileName), NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
+    else
+        MoveFileEx(PhGetString(FileName), NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
+
+    PhDereferenceObject(newFileName);
+
+    return FALSE;
+}
+
+/**
+ * Deletes the files installed by setup and leaves everything else alone.
+ *
+ * \param Context The setup context.
+ * \param Prefix The install directory with a trailing separator.
+ */
+static VOID SetupDeleteInstalledFiles(
+    _Inout_ PPH_SETUP_CONTEXT Context,
+    _In_ PPH_STRING Prefix
+    )
+{
+    for (ULONG i = 0; i < RTL_NUMBER_OF(SetupInstalledFiles); i++)
+    {
+        PPH_STRING fileName = PhConcatStringRefZ(&Prefix->sr, SetupInstalledFiles[i]);
+
+        if (PhDoesFileExistWin32(PhGetString(fileName)) && !NT_SUCCESS(PhDeleteFileWin32(PhGetString(fileName))))
+        {
+            if (!SetupMoveFileAside(fileName))
+                Context->NeedsReboot = TRUE;
+        }
+
+        PhDereferenceObject(fileName);
+    }
+
+    for (ULONG i = 0; i < RTL_NUMBER_OF(SetupInstalledDirectories); i++)
+    {
+        PPH_STRING directoryName = PhConcatStringRefZ(&Prefix->sr, SetupInstalledDirectories[i]);
+
+        // Only removes empty directories.
+        RemoveDirectory(PhGetString(directoryName));
+        PhDereferenceObject(directoryName);
+    }
+}
+
+/**
+ * Deletes the files that previous versions of setup extracted next to the install directory.
+ *
+ * Setup used to append the file names to the selected directory without a separator, for example
+ * "D:\Apps\Folderplugins\Updater.dll" instead of "D:\Apps\Folder\plugins\Updater.dll".
+ *
+ * \param Context The setup context.
+ */
+VOID SetupDeleteMisplacedFiles(
+    _Inout_ PPH_SETUP_CONTEXT Context
+    )
+{
+    PH_STRINGREF installPath = Context->SetupInstallPath->sr;
+    PPH_STRING prefix;
+    PPH_STRING applicationFileName;
+
+    while (PhEndsWithStringRef(&installPath, &PhNtPathSeparatorString, FALSE))
+        installPath.Length -= sizeof(WCHAR);
+
+    // Volume root.
+    if (installPath.Length <= 2 * sizeof(WCHAR))
+        return;
+
+    prefix = PhCreateString2(&installPath);
+    applicationFileName = PhConcatStringRefZ(&prefix->sr, L"SystemInformer.exe");
+
+    if (PhDoesFileExistWin32(PhGetString(applicationFileName)))
+    {
+        UpdateLogWrite(L"Setup", L"Deleting misplaced files of a previous version: %s*", PhGetString(prefix));
+        SetupDeleteInstalledFiles(Context, prefix);
+    }
+
+    PhDereferenceObject(applicationFileName);
+    PhDereferenceObject(prefix);
+}
+
+/**
+ * Determines whether a file in the root of the install directory was created by setup or by
+ * System Informer.
+ *
+ * \param FileName The file name without a path.
+ * \return TRUE if the file belongs to System Informer, otherwise FALSE.
+ */
+BOOLEAN SetupIsInstalledFileName(
+    _In_ PCPH_STRINGREF FileName
+    )
+{
+    for (ULONG i = 0; i < RTL_NUMBER_OF(SetupInstalledFiles); i++)
+    {
+        PH_STRINGREF installedName;
+        PH_STRINGREF remaining;
+
+        PhInitializeStringRefLongHint(&installedName, SetupInstalledFiles[i]);
+
+        if (!PhStartsWithStringRef(FileName, &installedName, TRUE))
+            continue;
+
+        // Includes "SystemInformer.exe.settings.json" and "file.<session>.bak".
+        remaining = *FileName;
+        PhSkipStringRef(&remaining, installedName.Length);
+
+        if (remaining.Length == 0 || remaining.Buffer[0] == L'.')
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+/**
+ * Callback that stops at the first directory entry that was not created by setup or by
+ * System Informer.
+ */
+_Function_class_(PH_ENUM_DIRECTORY_FILE)
+static BOOLEAN SetupIsDedicatedDirectoryCallback(
+    _In_ HANDLE RootDirectory,
+    _In_ PFILE_DIRECTORY_INFORMATION Information,
+    _In_ PVOID Context
+    )
+{
+    PH_STRINGREF fileName;
+
+    fileName.Buffer = Information->FileName;
+    fileName.Length = Information->FileNameLength;
+
+    if (PATH_IS_WIN32_RELATIVE_PREFIX(&fileName))
+        return TRUE;
+
+    if (FlagOn(Information->FileAttributes, FILE_ATTRIBUTE_DIRECTORY))
+    {
+        for (ULONG i = 0; i < RTL_NUMBER_OF(SetupInstalledDirectories); i++)
+        {
+            if (PhEqualStringRef2(&fileName, SetupInstalledDirectories[i], TRUE))
+                return TRUE;
+        }
+
+        // Staging directory of an interrupted update.
+        if (PhStartsWithStringRef2(&fileName, L"update.", TRUE) && PhEndsWithStringRef2(&fileName, L".staging", TRUE))
+            return TRUE;
+    }
+    else
+    {
+        if (SetupIsInstalledFileName(&fileName))
+            return TRUE;
+    }
+
+    *(PBOOLEAN)Context = FALSE;
+    return FALSE;
+}
+
+/**
+ * Determines whether a directory only contains System Informer.
+ *
+ * \param DirectoryPath The directory path.
+ * \return TRUE if the directory can be deleted as a whole, otherwise FALSE.
+ */
+BOOLEAN SetupIsDedicatedDirectory(
+    _In_ PPH_STRING DirectoryPath
+    )
+{
+    HANDLE directoryHandle;
+    BOOLEAN dedicated = TRUE;
+
+    if (!NT_SUCCESS(PhCreateFileWin32(
+        &directoryHandle,
+        PhGetString(DirectoryPath),
+        FILE_LIST_DIRECTORY | SYNCHRONIZE,
+        FILE_ATTRIBUTE_DIRECTORY,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        FILE_OPEN,
+        FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_FOR_BACKUP_INTENT
+        )))
+    {
+        return FALSE;
+    }
+
+    if (!NT_SUCCESS(PhEnumDirectoryFile(directoryHandle, NULL, SetupIsDedicatedDirectoryCallback, &dedicated)))
+        dedicated = FALSE;
+
+    NtClose(directoryHandle);
+
+    return dedicated;
+}
+
+/**
+ * Determines whether a directory contains an installation, including one that was only partially removed.
+ *
+ * \param DirectoryPath The directory path.
+ * \return TRUE if the directory contains an installation, otherwise FALSE.
+ */
+BOOLEAN SetupDirectoryContainsInstall(
+    _In_ PPH_STRING DirectoryPath
+    )
+{
+    static CONST PCWSTR fileNames[] =
+    {
+        L"\\SystemInformer.exe",
+        L"\\SystemInformer.sys",
+        L"\\ksidyn.bin",
+        L"\\ksi.dll-old",
+        L"SystemInformer.exe", // see SetupDeleteMisplacedFiles
+    };
+    BOOLEAN result = FALSE;
+    PH_STRINGREF directoryName = DirectoryPath->sr;
+
+    while (PhEndsWithStringRef(&directoryName, &PhNtPathSeparatorString, FALSE))
+        directoryName.Length -= sizeof(WCHAR);
+
+    for (ULONG i = 0; i < RTL_NUMBER_OF(fileNames) && !result; i++)
+    {
+        PPH_STRING fileName = PhConcatStringRefZ(&directoryName, fileNames[i]);
+
+        result = PhDoesFileExistWin32(PhGetString(fileName));
+        PhDereferenceObject(fileName);
+    }
+
+    return result;
+}
+
+/**
+ * Determines the directory to uninstall.
+ *
+ * The uninstall registration can be missing or belong to another installation, so the uninstaller
+ * inside an install directory always removes that directory.
+ *
+ * \param Context The setup context.
+ */
+VOID SetupInitializeUninstallPath(
+    _Inout_ PPH_SETUP_CONTEXT Context
+    )
+{
+    static CONST PH_STRINGREF uninstallFileName = PH_STRINGREF_INIT(L"systeminformer-setup.exe");
+    PPH_STRING registeredPath = GetApplicationInstallPath();
+    PPH_STRING applicationFileName = PhGetApplicationFileNameWin32();
+    PPH_STRING applicationDirectory = NULL;
+    PH_STRINGREF directoryPart;
+    PH_STRINGREF namePart;
+
+    if (applicationFileName &&
+        PhSplitStringRefAtLastChar(&applicationFileName->sr, OBJ_NAME_PATH_SEPARATOR, &directoryPart, &namePart) &&
+        PhEqualStringRef(&namePart, &uninstallFileName, TRUE))
+    {
+        applicationDirectory = PhCreateString2(&directoryPart);
+
+        if (!SetupDirectoryContainsInstall(applicationDirectory))
+            PhClearReference(&applicationDirectory);
+    }
+
+    if (applicationDirectory)
+    {
+        BOOLEAN registered = FALSE;
+
+        if (!PhIsNullOrEmptyString(registeredPath))
+        {
+            PPH_STRING registeredTarget = SetupResolveInstallPath(registeredPath);
+            PPH_STRING applicationTarget = SetupResolveInstallPath(applicationDirectory);
+
+            // The registered path can be a link to this directory (e.g. Scoop). Keep it so the link is removed too.
+            if (registeredTarget && applicationTarget)
+                registered = PhEqualString(registeredTarget, applicationTarget, TRUE);
+
+            if (!registered && SetupDirectoryContainsInstall(registeredPath))
+                Context->SetupUninstallFilesOnly = TRUE;
+
+            PhClearReference(&registeredTarget);
+            PhClearReference(&applicationTarget);
+        }
+
+        if (!registered)
+            PhSetReference(&Context->SetupInstallPath, applicationDirectory);
+
+        PhDereferenceObject(applicationDirectory);
+    }
+    else if (PhIsNullOrEmptyString(registeredPath) && !SetupDirectoryContainsInstall(Context->SetupInstallPath))
+    {
+        Context->SetupNotFound = TRUE;
+    }
+
+    PhClearReference(&applicationFileName);
+    PhClearReference(&registeredPath);
+}
+
 /**
  * Callback for scheduling directory entries for deletion at the next reboot.
  *
@@ -128,17 +515,10 @@ static BOOLEAN SetupMoveDirectoryToTempCallback(
             PhDereferenceObject(childPath);
         }
     }
-    else
+    else if (!NT_SUCCESS(PhDeleteFileWin32(PhGetString(fullPath))) &&
+        !PhEndsWithStringRef2(&fileName, SETUP_ASIDE_EXTENSION, TRUE)) // already renamed
     {
-        PPH_STRING tempFileName = PhGetTemporaryDirectoryRandomAlphaFileName();
-
-        if (NT_SUCCESS(PhMoveFileWin32(PhGetString(fullPath), PhGetString(tempFileName), FALSE)))
-        {
-            // Remove the moved file at the next reboot if it is still in use.
-            MoveFileEx(PhGetString(tempFileName), NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
-        }
-
-        PhDereferenceObject(tempFileName);
+        SetupMoveFileAside(fullPath);
     }
 
     PhDereferenceObject(fullPath);
@@ -313,6 +693,53 @@ static VOID SetupRemoveInstallDirectory(
     _In_ PPH_STRING DirectoryPath
     )
 {
+    PH_STRINGREF directoryName = DirectoryPath->sr;
+    PPH_STRING directoryPath;
+    PPH_STRING directoryRoot;
+    ULONG attributes;
+    BOOLEAN dedicated;
+
+    // N.B. A trailing separator resolves links.
+    while (PhEndsWithStringRef(&directoryName, &PhNtPathSeparatorString, FALSE))
+        directoryName.Length -= sizeof(WCHAR);
+
+    directoryPath = PhCreateString2(&directoryName);
+    attributes = GetFileAttributes(PhGetString(directoryPath));
+
+    if (attributes == INVALID_FILE_ATTRIBUTES)
+    {
+        PhDereferenceObject(directoryPath);
+        return;
+    }
+
+    if (FlagOn(attributes, FILE_ATTRIBUTE_REPARSE_POINT))
+    {
+        PhDereferenceObject(directoryPath);
+
+        // Keep the link when the directory it points to was kept.
+        if (Context->SetupKeptFiles)
+            return;
+    }
+    else
+    {
+        directoryRoot = PhConcatStringRef2(&directoryPath->sr, &PhNtPathSeparatorString);
+        dedicated = directoryPath->Length > 2 * sizeof(WCHAR) && SetupIsDedicatedDirectory(directoryRoot);
+
+        if (!dedicated)
+        {
+            // The directory contains other files: only delete the files installed by setup.
+            UpdateLogWrite(L"Setup", L"Directory contains other files, only deleting installed files: %s", PhGetString(directoryPath));
+            SetupDeleteInstalledFiles(Context, directoryRoot);
+            Context->SetupKeptFiles = directoryPath->Length <= 2 * sizeof(WCHAR) || !RemoveDirectory(PhGetString(directoryPath));
+        }
+
+        PhDereferenceObject(directoryRoot);
+        PhDereferenceObject(directoryPath);
+
+        if (!dedicated)
+            return;
+    }
+
     if (!NT_SUCCESS(PhDeleteDirectoryWin32(&DirectoryPath->sr)))
     {
         //
@@ -342,10 +769,14 @@ static VOID SetupRemoveInstallDirectory(
  * "current" link), the real target directory is removed first and then the
  * link itself.
  *
- * The install directory is removed with PhDeleteDirectoryWin32. If that fails:
+ * Only the files installed by setup are deleted when the install directory also
+ * contains other files (see SetupIsDedicatedDirectory).
+ *
+ * Otherwise the install directory is removed with PhDeleteDirectoryWin32. If that fails:
  * 1. SetupMoveDirectoryToTemp renames every file in the install tree into the
  *    temporary directory under a random name (reparse points are skipped). Files
  *    that are in use can usually be renamed even when they can't be deleted.
+ *    They are renamed in place when the temporary directory is on another volume.
  * 2. PhDeleteDirectoryWin32 is retried, which normally succeeds after the move.
  * 3. Each moved file is also scheduled for deletion at the next reboot in case
  *    a locked handle keeps it alive.
@@ -364,6 +795,21 @@ NTSTATUS CALLBACK SetupUninstallBuild(
 {
     NTSTATUS status;
 
+    Context->LastStatus = STATUS_SUCCESS; // clear any error from a previous attempt (Retry)
+
+    UpdateLogWrite(
+        L"Setup",
+        L"Uninstall directory: %s, other installation registered %lu",
+        PhGetString(Context->SetupInstallPath),
+        (ULONG)Context->SetupUninstallFilesOnly
+        );
+
+    if (Context->SetupNotFound)
+    {
+        Context->LastStatus = STATUS_NOT_FOUND;
+        goto CleanupExit;
+    }
+
     //
     // Roll back an interrupted update so the uninstall doesn't leave .bak/.new files behind.
     //
@@ -380,32 +826,35 @@ NTSTATUS CALLBACK SetupUninstallBuild(
         goto CleanupExit;
     }
 
-    //
-    // Stop the kernel driver.
-    //
-
-    if (!NT_SUCCESS(status = SetupUninstallDriver(Context)))
+    if (!Context->SetupUninstallFilesOnly)
     {
-        Context->LastStatus = status;
-        goto CleanupExit;
+        //
+        // Stop the kernel driver.
+        //
+
+        if (!NT_SUCCESS(status = SetupUninstallDriver(Context)))
+        {
+            Context->LastStatus = status;
+            goto CleanupExit;
+        }
+
+        //
+        // Remove all Windows Options (registry cleanup)
+        //
+
+        SetupDeleteWindowsOptions(Context);
+
+        //
+        // Remove Windows Error Reporting.
+        //
+
+        SetupDeleteLocalDumpsKey();
+
+        //
+        // Remove all shortcuts.
+        //
+        SetupDeleteShortcuts(Context, TRUE, TRUE);
     }
-
-    //
-    // Remove all Windows Options (registry cleanup)
-    //
-
-    SetupDeleteWindowsOptions(Context);
-
-    //
-    // Remove Windows Error Reporting.
-    //
-
-    SetupDeleteLocalDumpsKey();
-
-    //
-    // Remove all shortcuts.
-    //
-    SetupDeleteShortcuts(Context, TRUE, TRUE);
 
     //
     // Remove the uninstaller.
@@ -417,7 +866,8 @@ NTSTATUS CALLBACK SetupUninstallBuild(
     // Remove the ARP uninstall entry.
     //
 
-    SetupDeleteUninstallKey();
+    if (!Context->SetupUninstallFilesOnly)
+        SetupDeleteUninstallKey(FALSE);
 
     //
     // Remove the previous installation.
@@ -442,6 +892,26 @@ NTSTATUS CALLBACK SetupUninstallBuild(
 
         // Remove the install directory (or the now-dangling link itself).
         SetupRemoveInstallDirectory(Context, Context->SetupInstallPath);
+
+        SetupDeleteMisplacedFiles(Context);
+    }
+
+    //
+    // Don't report success when the application is still there.
+    //
+
+    if (!Context->NeedsReboot)
+    {
+        PPH_STRING applicationFileName = SetupCreateFullPath(Context->SetupInstallPath, L"\\SystemInformer.exe");
+        BOOLEAN applicationExists = PhDoesFileExistWin32(PhGetString(applicationFileName));
+
+        PhDereferenceObject(applicationFileName);
+
+        if (applicationExists)
+        {
+            Context->LastStatus = STATUS_CANNOT_DELETE;
+            goto CleanupExit;
+        }
     }
 
     //
@@ -457,6 +927,13 @@ NTSTATUS CALLBACK SetupUninstallBuild(
     // Show the uninstall completed page.
     //
 
+    UpdateLogWrite(
+        L"Setup",
+        L"Directory kept %lu, restart required %lu",
+        (ULONG)Context->SetupKeptFiles,
+        (ULONG)Context->NeedsReboot
+        );
+
     SetupSetProgressText(Context, L"Uninstall complete.", NULL);
     SetupSetProgressValue(Context, 100);
     Context->SetupProgressActive = FALSE;
@@ -468,6 +945,7 @@ NTSTATUS CALLBACK SetupUninstallBuild(
     //
 
 CleanupExit:
+    UpdateLogWriteStatus(L"Setup", L"Uninstall", Context->LastStatus);
     SetupSetProgressText(Context, L"Uninstall failed.", NULL);
     Context->SetupProgressActive = FALSE;
     PostMessage(Context->DialogHandle, SETUP_SHOWUNINSTALLERROR, 0, 0);

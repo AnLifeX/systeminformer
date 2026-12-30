@@ -27,6 +27,9 @@
     <ClCompile Include="updater.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\tools\CustomSetupTool\updatelog.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="utils.c">
       <Filter>Source Files</Filter>
     </ClCompile>

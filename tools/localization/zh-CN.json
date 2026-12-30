@@ -210,6 +210,7 @@
         { "id": "permissions", "source": "&Permissions", "translation": "权限(&P)" },
         { "id": "user-list", "source": "User list...", "translation": "用户列表..." },
         { "id": "log", "source": "&Log\\bCtrl+L", "translation": "日志(&L)\\bCtrl+L" },
+        { "id": "open-install-folder", "source": "Open install &folder", "translation": "打开安装目录(&F)" },
         { "id": "debug-console", "source": "Debu&g console", "translation": "调试控制台(&G)" },
         { "id": "about", "source": "&About", "translation": "关于(&A)" },
         { "id": "system", "source": "&System", "translation": "系统(&S)" },
@@ -2283,6 +2284,9 @@
         { "id": "pre-release", "source": "You're running a pre-release build.", "translation": "当前正在运行预发布版本。" },
         { "id": "error-channel", "source": "Error downloading the channel.", "translation": "下载更新通道版本时出错。" },
         { "id": "error-update", "source": "Error downloading the update.", "translation": "下载更新时出错。" },
+        { "id": "error-check", "source": "Error checking for updates.", "translation": "检查更新时出错。" },
+        { "id": "save-failed", "source": "%s\\r\\n\\r\\nThe download could not be saved to this computer. It may have been blocked by security software.\\r\\n\\r\\n<A HREF=\\\"releases\\\">Download manually</A>    <A HREF=\\\"log\\\">Open log</A>", "translation": "%s\\r\\n\\r\\n无法将下载的文件保存到此计算机，可能已被安全软件拦截。\\r\\n\\r\\n<A HREF=\\\"releases\\\">手动下载</A>    <A HREF=\\\"log\\\">打开日志</A>" },
+        { "id": "download-manually", "source": "%s\\r\\n\\r\\n<A HREF=\\\"releases\\\">Download manually</A>    <A HREF=\\\"log\\\">Open log</A>", "translation": "%s\\r\\n\\r\\n<A HREF=\\\"releases\\\">手动下载</A>    <A HREF=\\\"log\\\">打开日志</A>" },
         { "id": "signature-channel", "source": "Signature check failed. Click Retry to download the channel again.", "translation": "签名检查失败。请单击“重试”重新下载更新通道版本。" },
         { "id": "signature-update", "source": "Signature check failed. Click Retry to download the update again.", "translation": "签名检查失败。请单击“重试”重新下载更新。" },
         { "id": "hash-channel", "source": "Hash check failed. Click Retry to download the channel again.", "translation": "哈希检查失败。请单击“重试”重新下载更新通道版本。" },
@@ -7388,6 +7392,7 @@
         { "id": "complete-description", "source": "Setup has finished installing System Informer on your computer. The application may be launched by selecting the installed shortcuts.", "translation": "System Informer 已安装到计算机。可以通过已创建的快捷方式启动程序。" },
         { "id": "finish", "source": "Click Finish to exit Setup.", "translation": "单击“完成”退出安装程序。" },
         { "id": "retry-cancel", "source": "Click Retry to try again, or Cancel to exit Setup.", "translation": "单击“重试”再次尝试，或单击“取消”退出安装程序。" },
+        { "id": "open-log", "source": "Open log", "translation": "打开日志" },
         { "id": "start", "source": "Start System Informer", "translation": "启动 System Informer" },
         { "id": "failed", "source": "Setup Failed", "translation": "安装失败" },
         { "id": "failed-title", "source": "System Informer Setup Wizard failed", "translation": "System Informer 安装向导失败" },
@@ -7474,7 +7479,7 @@
         { "id": "uninstalling", "source": "Uninstalling System Informer...", "translation": "正在卸载 System Informer..." },
         { "id": "failed", "source": "Uninstall failed with an error.", "translation": "卸载失败，发生错误。" },
         { "id": "retry-help", "source": "Click retry to try again or close to exit setup.", "translation": "单击“重试”再次尝试，或单击“关闭”退出安装程序。" },
-        { "id": "uninstall", "source": "Uninstall", "translation": "卸载" },
+        { "id": "uninstall", "source": "Uninstall", "translation": "卸载", "expected": 2 },
         { "id": "confirm", "source": "Are you sure you want to uninstall System Informer?", "translation": "确定要卸载 System Informer 吗？" },
         { "id": "remove-settings", "source": "Remove application settings", "translation": "删除应用程序设置" }
       ]
@@ -7520,6 +7525,11 @@
         { "id": "uninstall", "source": "&Uninstall", "translation": "卸载(&U)" },
         { "id": "uninstalling", "source": "Uninstalling", "translation": "正在卸载" },
         { "id": "uninstalling-description", "source": "Please wait while Setup removes System Informer from your computer.", "translation": "安装程序正在从计算机中移除 System Informer，请稍候。" },
+        { "id": "not-installed", "source": "System Informer is not installed.", "translation": "未安装 System Informer。" },
+        { "id": "uninstalled", "source": "System Informer has been uninstalled.", "translation": "System Informer 已卸载。", "expected": 4 },
+        { "id": "uninstalled-kept-reboot", "source": "%s\\r\\n\\r\\nThis folder contains other files and was not deleted. Files that are still in use will be deleted when the computer restarts.", "translation": "%s\\r\\n\\r\\n此文件夹中还有其他文件，因此已保留。仍在使用的文件将在重启计算机后删除。" },
+        { "id": "uninstalled-kept", "source": "%s\\r\\n\\r\\nThis folder contains other files and was not deleted.", "translation": "%s\\r\\n\\r\\n此文件夹中还有其他文件，因此已保留。" },
+        { "id": "uninstalled-reboot", "source": "%s\\r\\n\\r\\nFiles that are still in use will be deleted when the computer restarts.", "translation": "%s\\r\\n\\r\\n仍在使用的文件将在重启计算机后删除。" },
         { "id": "unknown-error", "source": "An unknown error occurred.", "translation": "发生未知错误。" },
         { "id": "retry", "source": "Retry", "translation": "重试" },
         { "id": "title", "source": "System Informer Setup", "translation": "System Informer 安装程序" }
@@ -8005,13 +8015,13 @@
         { "id": "invalid-install-location", "source": "Invalid install location.", "translation": "安装位置无效。", "expected": 2 },
         { "id": "enter-a-full-path-for-example-c-program-files-sy", "source": "Enter a full path, for example C:\\\\Program Files\\\\SystemInformer.", "translation": "请输入完整路径，例如 C:\\\\Program Files\\\\SystemInformer。" },
         { "id": "this-location-can-t-be-used", "source": "This location can't be used.", "translation": "无法使用此位置。", "expected": 3 },
-        { "id": "uninstalling-removes-the-entire-install-folder-c", "source": "%s\\r\\n\\r\\nUninstalling removes the entire install folder. Choose a dedicated folder, for example C:\\\\Program Files\\\\SystemInformer.", "translation": "%s\\r\\n\\r\\n卸载时会删除整个安装文件夹。请选择一个专用文件夹，例如 C:\\\\Program Files\\\\SystemInformer。" },
+        { "id": "choose-a-dedicated-folder", "source": "%s\\r\\n\\r\\nChoose a dedicated folder, for example C:\\\\Program Files\\\\SystemInformer.", "translation": "%s\\r\\n\\r\\n请选择一个专用文件夹，例如 C:\\\\Program Files\\\\SystemInformer。" },
         { "id": "the-folder-could-not-be-resolved-or-it-points-to", "source": "%s\\r\\n\\r\\nThe folder could not be resolved, or it points to the root of a drive.", "translation": "%s\\r\\n\\r\\n无法解析该文件夹，或者它指向驱动器的根目录。" },
         { "id": "this-folder-is-a-link-to-which-is-a-protected-fo", "source": "%s\\r\\n\\r\\nThis folder is a link to %s, which is a protected folder.", "translation": "%s\\r\\n\\r\\n此文件夹是指向 %s 的链接，而该位置是受保护的文件夹。" },
         { "id": "the-install-folder-is-a-link", "source": "The install folder is a link.", "translation": "安装文件夹是一个链接。" },
-        { "id": "points-to-system-informer-will-be-installed-into", "source": "%s\\r\\n\\r\\npoints to\\r\\n\\r\\n%s\\r\\n\\r\\nSystem Informer will be installed into the target folder, and uninstalling will delete the target folder and everything in it. Continue?", "translation": "%s\\r\\n\\r\\n指向\\r\\n\\r\\n%s\\r\\n\\r\\nSystem Informer 将安装到目标文件夹中，卸载时会删除目标文件夹及其中的所有内容。是否继续？" },
+        { "id": "points-to-system-informer-will-be-installed-into", "source": "%s\\r\\n\\r\\npoints to\\r\\n\\r\\n%s\\r\\n\\r\\nSystem Informer will be installed into the target folder. Continue?", "translation": "%s\\r\\n\\r\\n指向\\r\\n\\r\\n%s\\r\\n\\r\\nSystem Informer 将安装到目标文件夹中。是否继续？" },
         { "id": "the-install-folder-is-not-empty", "source": "The install folder is not empty.", "translation": "安装文件夹不为空。" },
-        { "id": "uninstalling-system-informer-will-delete-this-fo", "source": "%s\\r\\n\\r\\nUninstalling System Informer will delete this folder and everything in it, including files that were not installed by setup. Continue?", "translation": "%s\\r\\n\\r\\n卸载 System Informer 时将删除此文件夹及其中的所有内容，包括不是由安装程序安装的文件。是否继续？" }
+        { "id": "installed-into-its-own-folder", "source": "System Informer will be installed into its own folder:\\r\\n\\r\\n%s", "translation": "System Informer 将安装到单独的文件夹：\\r\\n\\r\\n%s" }
       ]
     },
     {
@@ -13621,6 +13631,89 @@
       "items": [
         { "id": "on", "source": " on ", "translation": " 本地 " },
         { "id": "to", "source": " to ", "translation": " 远程 " }
+      ]
+    },
+    {
+      "id": "update-log",
+      "path": "tools/CustomSetupTool/updatelog.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "ok", "source": "%s: OK", "translation": "%s：成功" },
+        { "id": "failed", "source": "%s: failed [0x%08lx] %s", "translation": "%s：失败 [0x%08lx] %s" }
+      ]
+    },
+    {
+      "id": "updater-log-check",
+      "path": "plugins/Updater/updater.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "checking", "source": "Checking for updates: version %lu.%lu.%lu.%lu, portable %lu, server %s", "translation": "检查更新：当前版本 %lu.%lu.%lu.%lu，便携版 %lu，服务器 %s" },
+        { "id": "initialize", "source": "Initialize connection", "translation": "初始化网络" },
+        { "id": "connect", "source": "Connect", "translation": "连接" },
+        { "id": "send", "source": "Send request", "translation": "发送请求" },
+        { "id": "receive", "source": "Receive response", "translation": "接收响应" },
+        { "id": "response-status", "source": "Response status", "translation": "响应状态" },
+        { "id": "download", "source": "Download update information", "translation": "下载更新信息" },
+        { "id": "read", "source": "Read update information", "translation": "读取更新信息" },
+        { "id": "latest", "source": "Latest version: %s", "translation": "最新版本：%s" }
+      ]
+    },
+    {
+      "id": "updater-log-download",
+      "path": "plugins/Updater/toastnotify.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "downloading", "source": "Downloading %s, method %lu", "translation": "开始下载 %s，下载方式 %lu" },
+        { "id": "result", "source": "Download and verify", "translation": "下载并校验" },
+        { "id": "details", "source": "Hash valid %u, signature valid %u, local file error %lu", "translation": "哈希正确 %u，签名正确 %u，本地文件出错 %lu" },
+        { "id": "saving", "source": "Saving %I64u bytes to %s", "translation": "保存 %I64u 字节到 %s" }
+      ]
+    },
+    {
+      "id": "updater-log-start",
+      "path": "plugins/Updater/utils.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "start", "source": "Start setup", "translation": "启动安装程序" }
+      ]
+    },
+    {
+      "id": "setup-log-start",
+      "path": "tools/CustomSetupTool/main.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "start", "source": "Setup %lu.%lu.%lu.%lu: mode %lu, silent %lu, administrator %u, directory %s", "translation": "安装程序 %lu.%lu.%lu.%lu：模式 %lu，静默 %lu，管理员 %u，目录 %s" }
+      ]
+    },
+    {
+      "id": "setup-log-install",
+      "path": "tools/CustomSetupTool/install.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "directory", "source": "Install directory: %s", "translation": "安装目录：%s" },
+        { "id": "install", "source": "Install", "translation": "安装" }
+      ]
+    },
+    {
+      "id": "setup-log-update",
+      "path": "tools/CustomSetupTool/update.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "directory", "source": "Install directory: %s", "translation": "安装目录：%s" },
+        { "id": "update", "source": "Update", "translation": "更新" }
+      ]
+    },
+    {
+      "id": "setup-log-uninstall",
+      "path": "tools/CustomSetupTool/uninstall.c",
+      "context": "L\"{text}\"",
+      "items": [
+        { "id": "moved", "source": "In use, moved to %s: %s", "translation": "正在使用，已移到 %s：%s" },
+        { "id": "delayed", "source": "In use, deleted at the next restart: %s", "translation": "正在使用，下次重启时删除：%s" },
+        { "id": "misplaced", "source": "Deleting misplaced files of a previous version: %s*", "translation": "删除旧版本散落的文件：%s*" },
+        { "id": "shared", "source": "Directory contains other files, only deleting installed files: %s", "translation": "目录中还有其他文件，只删除安装的文件：%s" },
+        { "id": "directory", "source": "Uninstall directory: %s, other installation registered %lu", "translation": "卸载目录：%s，另有已注册的安装 %lu" },
+        { "id": "result", "source": "Directory kept %lu, restart required %lu", "translation": "保留目录 %lu，需要重启 %lu" }
       ]
     }
   ]

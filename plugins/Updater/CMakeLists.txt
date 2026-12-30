@@ -31,6 +31,7 @@ set(SOURCES
     "toastnotify.c"
     "updater.c"
     "utils.c"
+    "../../tools/CustomSetupTool/updatelog.c"
     "verify.c"
 )
 source_group("Source Files" FILES ${SOURCES})

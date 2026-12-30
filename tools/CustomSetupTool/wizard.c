@@ -1589,58 +1589,6 @@ INT_PTR CALLBACK SetupWelcomePageDlgProc(
 }
 
 /**
- * Callback that stops at the first directory entry, used to test whether a directory is empty.
- */
-_Function_class_(PH_ENUM_DIRECTORY_FILE)
-static BOOLEAN SetupIsDirectoryEmptyCallback(
-    _In_ HANDLE RootDirectory,
-    _In_ PFILE_DIRECTORY_INFORMATION Information,
-    _In_ PVOID Context
-    )
-{
-    PH_STRINGREF fileName;
-
-    fileName.Buffer = Information->FileName;
-    fileName.Length = Information->FileNameLength;
-
-    if (PATH_IS_WIN32_RELATIVE_PREFIX(&fileName))
-        return TRUE;
-
-    *(PBOOLEAN)Context = FALSE;
-    return FALSE;
-}
-
-/**
- * Determines whether a directory is empty.
- *
- * \param DirectoryPath The directory path.
- * \return TRUE if the directory has no entries, otherwise FALSE.
- */
-static BOOLEAN SetupIsDirectoryEmpty(
-    _In_ PPH_STRING DirectoryPath
-    )
-{
-    HANDLE directoryHandle;
-    BOOLEAN empty = TRUE;
-
-    if (NT_SUCCESS(PhCreateFileWin32(
-        &directoryHandle,
-        PhGetString(DirectoryPath),
-        FILE_LIST_DIRECTORY | SYNCHRONIZE,
-        FILE_ATTRIBUTE_DIRECTORY,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-        FILE_OPEN,
-        FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_FOR_BACKUP_INTENT
-        )))
-    {
-        PhEnumDirectoryFile(directoryHandle, NULL, SetupIsDirectoryEmptyCallback, &empty);
-        NtClose(directoryHandle);
-    }
-
-    return empty;
-}
-
-/**
  * Determines whether a path is a volume root or a protected shell folder
  * (or inside the Windows directory). Uninstall deletes the install directory
  * recursively, so these must never be used as the install path.
@@ -1764,7 +1712,7 @@ static BOOLEAN SetupValidateInstallPath(
         PhShowError2(
             WindowHandle,
             L"This location can't be used.",
-            L"%s\r\n\r\nUninstalling removes the entire install folder. Choose a dedicated folder, for example C:\\Program Files\\SystemInformer.",
+            L"%s\r\n\r\nChoose a dedicated folder, for example C:\\Program Files\\SystemInformer.",
             PhGetString(fullPath)
             );
         PhDereferenceObject(fullPath);
@@ -1798,7 +1746,7 @@ static BOOLEAN SetupValidateInstallPath(
                 TD_YES_BUTTON | TD_NO_BUTTON,
                 TD_WARNING_ICON,
                 L"The install folder is a link.",
-                L"%s\r\n\r\npoints to\r\n\r\n%s\r\n\r\nSystem Informer will be installed into the target folder, and uninstalling will delete the target folder and everything in it. Continue?",
+                L"%s\r\n\r\npoints to\r\n\r\n%s\r\n\r\nSystem Informer will be installed into the target folder. Continue?",
                 PhGetString(fullPath),
                 PhGetString(realPath)
                 ) != IDYES)
@@ -1809,22 +1757,21 @@ static BOOLEAN SetupValidateInstallPath(
             }
         }
 
-        // Existing non-empty folder that isn't a previous install: everything in it is removed on uninstall.
-        if (!SetupIsDirectoryEmpty(realPath))
+        // Use a subfolder when the folder already contains something else.
+        if (!SetupIsDedicatedDirectory(realPath) &&
+            !SetupDirectoryContainsInstall(realPath) &&
+            !PhEndsWithStringRef2(&fullPath->sr, L"\\SystemInformer", TRUE))
         {
-            PPH_STRING exePath = PhConcatStringRefZ(&realPath->sr, L"\\SystemInformer.exe");
-            BOOLEAN previousInstall = PhDoesFileExistWin32(PhGetString(exePath));
+            PhMoveReference(&fullPath, PhConcatStringRefZ(&fullPath->sr, L"\\SystemInformer"));
 
-            PhDereferenceObject(exePath);
-
-            if (!previousInstall && PhShowMessage2(
+            if (PhShowMessage2(
                 WindowHandle,
-                TD_YES_BUTTON | TD_NO_BUTTON,
-                TD_WARNING_ICON,
+                TD_OK_BUTTON | TD_CANCEL_BUTTON,
+                TD_INFORMATION_ICON,
                 L"The install folder is not empty.",
-                L"%s\r\n\r\nUninstalling System Informer will delete this folder and everything in it, including files that were not installed by setup. Continue?",
-                PhGetString(realPath)
-                ) != IDYES)
+                L"System Informer will be installed into its own folder:\r\n\r\n%s",
+                PhGetString(fullPath)
+                ) != IDOK)
             {
                 PhDereferenceObject(realPath);
                 PhDereferenceObject(fullPath);
@@ -1939,7 +1886,7 @@ INT_PTR CALLBACK SetupConfigPageDlgProc(
             case PSN_WIZNEXT:
                 {
                     PPH_STRING inputPath;
-                    PPH_STRING installPath;
+                    PPH_STRING installPath = NULL;
                     BOOLEAN valid;
 
                     valid = FALSE;
@@ -1956,7 +1903,8 @@ INT_PTR CALLBACK SetupConfigPageDlgProc(
                         return TRUE;
                     }
 
-                    //PhMoveReference(&context->SetupInstallPath, installPath);
+                    PhMoveReference(&context->SetupInstallPath, PhConcatStringRef2(&installPath->sr, &PhNtPathSeparatorString));
+                    PhDereferenceObject(installPath);
                     PhSetDialogItemText(WindowHandle, IDC_PATH, PhGetString(context->SetupInstallPath));
 
                     if (context->SetupMode == SetupCommandInstall)
@@ -2259,6 +2207,17 @@ INT_PTR CALLBACK SetupUninstallPageDlgProc(
 
     switch (uMsg)
     {
+    case WM_INITDIALOG:
+        {
+            SetupInitializeWizardTitleFont(context, WindowHandle, FALSE);
+            SetupApplyDarkModeToPage(WindowHandle);
+
+            if (context->SetupNotFound)
+                PhSetDialogItemText(WindowHandle, IDC_INSTALLPATH, L"System Informer is not installed.");
+            else
+                PhSetDialogItemText(WindowHandle, IDC_INSTALLPATH, PhGetString(context->SetupInstallPath));
+        }
+        break;
     case WM_NOTIFY:
         {
             LPNMHDR header = (LPNMHDR)lParam;
@@ -2276,8 +2235,8 @@ INT_PTR CALLBACK SetupUninstallPageDlgProc(
             {
             case PSN_SETACTIVE:
                 {
-                    SetupSetWizardButtons(WindowHandle, PSWIZB_BACK | PSWIZB_NEXT, FALSE, TRUE);
-                    SetupSetWizardButtonText(context->ParentWindowHandle, IDC_PROPSHEET_NEXT, L"&Uninstall");
+                    SetupSetWizardButtons(WindowHandle, context->SetupNotFound ? PSWIZB_BACK : PSWIZB_BACK | PSWIZB_NEXT, FALSE, TRUE);
+                    PostMessage(WindowHandle, SETUP_SHOWUNINSTALL, 0, 0);
 
                     if (!PhGetOwnTokenAttributes().Elevated)
                     {
@@ -2347,6 +2306,12 @@ INT_PTR CALLBACK SetupUninstallPageDlgProc(
                 }
                 break;
             }
+        }
+        break;
+    case SETUP_SHOWUNINSTALL:
+        {
+            // The property sheet resets the text of the button when the page is shown first.
+            SetupSetWizardButtonText(context->ParentWindowHandle, IDC_PROPSHEET_NEXT, L"&Uninstall");
         }
         break;
     case WM_DPICHANGED:
@@ -2527,6 +2492,38 @@ INT_PTR CALLBACK SetupInstallPageDlgProc(
         break;
     case SETUP_SHOWUNINSTALLFINAL:
         {
+            if (context->SetupKeptFiles && context->NeedsReboot)
+            {
+                PhShowInformation2(
+                    WindowHandle,
+                    L"System Informer has been uninstalled.",
+                    L"%s\r\n\r\nThis folder contains other files and was not deleted. Files that are still in use will be deleted when the computer restarts.",
+                    PhGetString(context->SetupInstallPath)
+                    );
+            }
+            else if (context->SetupKeptFiles)
+            {
+                PhShowInformation2(
+                    WindowHandle,
+                    L"System Informer has been uninstalled.",
+                    L"%s\r\n\r\nThis folder contains other files and was not deleted.",
+                    PhGetString(context->SetupInstallPath)
+                    );
+            }
+            else if (context->NeedsReboot)
+            {
+                PhShowInformation2(
+                    WindowHandle,
+                    L"System Informer has been uninstalled.",
+                    L"%s\r\n\r\nFiles that are still in use will be deleted when the computer restarts.",
+                    PhGetString(context->SetupInstallPath)
+                    );
+            }
+            else
+            {
+                PhShowInformation2(WindowHandle, L"System Informer has been uninstalled.", L"%s", PhGetString(context->SetupInstallPath));
+            }
+
             PropSheet_PressButton(context->ParentWindowHandle, PSBTN_FINISH);
         }
         break;
@@ -2711,6 +2708,12 @@ INT_PTR CALLBACK SetupErrorPageDlgProc(
             SetupInitializeWizardTitleFont(context, WindowHandle, TRUE);
             SetupApplyDarkModeToPage(WindowHandle);
             SetupLoadWelcomeBitmap(WindowHandle);
+        }
+        break;
+    case WM_COMMAND:
+        {
+            if (LOWORD(wParam) == IDC_OPENLOG)
+                UpdateLogOpen(WindowHandle);
         }
         break;
     case WM_NOTIFY:

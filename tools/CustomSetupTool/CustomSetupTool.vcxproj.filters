@@ -33,6 +33,9 @@
     <ClCompile Include="uninstall.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="updatelog.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="update.c">
       <Filter>Source Files</Filter>
     </ClCompile>
