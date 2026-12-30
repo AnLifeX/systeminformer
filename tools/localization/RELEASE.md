@@ -1,11 +1,13 @@
 # 简体中文版发布说明
 
-本分支面向自用 x64 Windows：普通 `[build]` 构建只产生一个保留 1 天的 x64 便携版 Actions Artifact，Artifact 内直接是程序文件，不再套一层 ZIP；手动运行发布工作流时不会上传 Artifact，而是创建 GitHub Release。x64 成品仍包含运行 WOW64 功能所必需的 `x86` 辅助目录，这不等于发布独立的 i386 版本。Release 包含：
+本分支面向自用 x64 Windows：普通 `[build]` 构建产生保留 1 天的 Actions Artifact：x64 便携版（内容直接是程序文件，不再套一层 ZIP）、安装程序，以及安装和卸载界面的截图与日志；手动运行发布工作流时不会上传 Artifact，而是创建 GitHub Release。x64 成品仍包含运行 WOW64 功能所必需的 `x86` 辅助目录，这不等于发布独立的 i386 版本。Release 包含：
 
 - `systeminformer-build-release-setup.exe`：安装程序
 - `systeminformer-build-win64-bin.zip`：供用户下载的 x64 便携版
 - `systeminformer-zh-CN-SHA256SUMS.txt`：发布文件校验和
 - `systeminformer-update.json`：内置更新器读取的签名元数据，以及上一 Release 到本次 Release 之间的全部提交记录
+
+每次构建都会在 runner 上运行 `tools/CustomSetupTool/Test-Setup.ps1`，实际安装、升级和卸载一遍，不通过就不会发布。
 
 构建过程仍会在 runner 内生成 `systeminformer-build-bin.zip`，将其嵌入安装程序后不再作为
 Release 资产公开；普通安装和更新都不需要用户单独下载该内部载荷。

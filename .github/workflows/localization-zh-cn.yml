@@ -138,19 +138,7 @@ jobs:
       working-directory: ${{ github.workspace }}
       run: build\build_init.cmd
 
-    - name: Build x64 portable package
-      if: env.PUBLISH_RELEASE != 'true'
-      shell: pwsh
-      working-directory: ${{ github.workspace }}
-      run: |
-        $buildTool = Join-Path $env:GITHUB_WORKSPACE "tools/CustomBuildTool/bin/Release/$env:PROCESSOR_ARCHITECTURE/CustomBuildTool.exe"
-        & $buildTool -bin --x64-only
-        if ($LASTEXITCODE -ne 0) {
-          throw "Portable build failed with exit code $LASTEXITCODE."
-        }
-
     - name: Build x64 release
-      if: env.PUBLISH_RELEASE == 'true'
       shell: pwsh
       working-directory: ${{ github.workspace }}
       run: |
@@ -159,6 +147,41 @@ jobs:
         if ($LASTEXITCODE -ne 0) {
           throw "x64 release build failed with exit code $LASTEXITCODE."
         }
+
+    - name: Test installation and removal
+      shell: pwsh
+      timeout-minutes: 15
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $arguments = @{ SetupPath = 'build/output/systeminformer-build-release-setup.exe' }
+        $previous = Join-Path $env:RUNNER_TEMP 'previous-setup'
+        gh release download --repo $env:GITHUB_REPOSITORY --pattern 'systeminformer-build-release-setup.exe' --dir $previous
+        if ($LASTEXITCODE -eq 0) {
+          $arguments.PreviousSetupPath = Join-Path $previous 'systeminformer-build-release-setup.exe'
+        }
+        if ($env:PUBLISH_RELEASE -ne 'true') {
+          $arguments.ScreenshotDirectory = Join-Path $env:RUNNER_TEMP 'setup-screenshots'
+        }
+        ./tools/CustomSetupTool/Test-Setup.ps1 @arguments
+
+    - name: Upload setup screenshots
+      if: always() && env.PUBLISH_RELEASE != 'true'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # 7.0.1
+      with:
+        name: setup-screenshots-${{ github.sha }}
+        path: ${{ runner.temp }}/setup-screenshots/**
+        if-no-files-found: ignore
+        retention-days: 1
+
+    - name: Upload test installer
+      if: always() && env.PUBLISH_RELEASE != 'true'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # 7.0.1
+      with:
+        name: systeminformer-zh-CN-setup-${{ github.sha }}
+        path: build/output/systeminformer-build-release-setup.exe
+        if-no-files-found: ignore
+        retention-days: 1
 
     - name: Prepare x64 portable artifact
       if: env.PUBLISH_RELEASE != 'true'
